@@ -1,16 +1,8 @@
 #include "ui/mainWindow.hpp"
 
-#include "scanApps.hpp"
 #include "utils.hpp"
 
-#include <giomm/asyncresult.h>
-#include <glibconfig.h>
-#include <glibmm/refptr.h>
-#include <gtkmm/enums.h>
-#include <gtkmm/listboxrow.h>
-#include <gtkmm/object.h>
-#include <gtkmm/separator.h>
-#include <string>
+#include <filesystem>
 #include <vector>
 
 namespace {
@@ -353,7 +345,7 @@ void MainWindow::createAppListItem(const AppImageMetadata& app) {
 	launchButton->set_tooltip_text("Launch " + app.appName);
 
 	launchButton->signal_clicked().connect([this, app]() {
-		fs::path filePath = app.appPath;
+		std::filesystem::path filePath = app.appPath;
 		FileResult result = fileManager.launchApp(filePath);
 
 		if (!result.ok) {
@@ -388,25 +380,25 @@ void MainWindow::createAppListItem(const AppImageMetadata& app) {
 	createConfigButton->set_child(app.hasConfigFolder ? *createIconButtonBox("user-trash-symbolic", "Delete .config folder") : *createIconButtonBox("settings-symbolic", "Create .config folder"));
 
 	purgeAppButton->signal_clicked().connect([this, appActionsPopover, app]() {
-		fs::path filePath = app.appPath;
+		std::filesystem::path filePath = app.appPath;
 		appActionsPopover->popdown();
 		confirmUninstall(filePath);
 	});
 
 	createHomeButton->signal_clicked().connect([this, appActionsPopover, app]() {
-		fs::path filePath = app.appPath;
+		std::filesystem::path filePath = app.appPath;
 		appActionsPopover->popdown();
 		toggleSandboxFolder(filePath, "home");
 	});
 
 	createConfigButton->signal_clicked().connect([this, appActionsPopover, app]() {
-		fs::path filePath = app.appPath;
+		std::filesystem::path filePath = app.appPath;
 		appActionsPopover->popdown();
 		toggleSandboxFolder(filePath, "config");
 	});
 
 	openInFolderButton->signal_clicked().connect([appActionsPopover, app]() {
-		fs::path filePath = app.appPath;
+		std::filesystem::path filePath = app.appPath;
 		appActionsPopover->popdown();
 		fileManager.openAppFolder(filePath);
 	});
@@ -475,7 +467,7 @@ void MainWindow::showAddDialog() {
 	dialog->open(*this, [this, dialog](const Glib::RefPtr<Gio::AsyncResult>& result) {
 		try {
 			auto file = dialog->open_finish(result);
-			fs::path sourcePath = file->get_path();
+			std::filesystem::path sourcePath = file->get_path();
 
 			FileResult fileResult = fileManager.copyFile(sourcePath);
 
@@ -488,7 +480,7 @@ void MainWindow::showAddDialog() {
 	});
 }
 
-void MainWindow::toggleSandboxFolder(const fs::path& appPath, const std::string& folderName) {
+void MainWindow::toggleSandboxFolder(const std::filesystem::path& appPath, const std::string& folderName) {
 	bool exists = fileManager.checkAppSandboxFolderExists(appPath, folderName).ok;
 	FileResult result = exists ? fileManager.removeAppSandboxFolder(appPath, folderName) : fileManager.createAppSandboxFolder(appPath, folderName);
 
@@ -497,7 +489,7 @@ void MainWindow::toggleSandboxFolder(const fs::path& appPath, const std::string&
 	reloadAppList();
 }
 
-void MainWindow::confirmUninstall(const fs::path& appPath) {
+void MainWindow::confirmUninstall(const std::filesystem::path& appPath) {
 	auto dialog = Gtk::AlertDialog::create("Are you sure you want to uninstall " + appPath.filename().string() + "?");
 	dialog->set_modal(true);
 	dialog->set_buttons({"Cancel", "Uninstall"});
@@ -510,7 +502,7 @@ void MainWindow::confirmUninstall(const fs::path& appPath) {
 				return;
 			}
 
-			fs::path filePath = appPath;
+			std::filesystem::path filePath = appPath;
 
 			FileResult fileResult = fileManager.purgeApp(filePath);
 

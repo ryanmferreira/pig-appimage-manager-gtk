@@ -66,7 +66,7 @@ void validateArguments(int argc, char* argv[]) {
 		return;
 	}
 
-	fs::path targetPath = argv[2];
+	std::filesystem::path targetPath = argv[2];
 
 	if (command == "copy") {
 		Console::println("\n> Adding file to apps folder...");

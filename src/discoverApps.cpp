@@ -4,31 +4,33 @@
 #include "utils.hpp"
 
 #include <algorithm>
+#include <filesystem>
+#include <utility>
 
 using namespace Console;
 
 extern FileManagement fileManager;
 
-std::vector<AppImageMetadata> discoverInstalledApps(fs::path storagePath) {
+std::vector<AppImageMetadata> discoverInstalledApps(std::filesystem::path storagePath) {
 	std::vector<AppImageMetadata> installedApps;
 
 	Console::printInfo("Scanning " + storagePath.string() + " folder...");
 
-	if (!fs::exists(storagePath)) {
+	if (!std::filesystem::exists(storagePath)) {
 		printError("No default folder detected. Aborting program");
 
 		return installedApps;
 	}
 
-	for (const fs::directory_entry& entry : fs::directory_iterator(storagePath)) {
+	for (const std::filesystem::directory_entry& entry : std::filesystem::directory_iterator(storagePath)) {
 		if (entry.is_directory()) {
-			fs::path subFolder = entry.path();
+			std::filesystem::path subFolder = entry.path();
 			std::string appName = subFolder.filename().string();
 
-			fs::path appBinaryPath;
+			std::filesystem::path appBinaryPath;
 
-			for (const fs::directory_entry& file : fs::directory_iterator(subFolder)) {
-				fs::path extension = file.path().extension();
+			for (const std::filesystem::directory_entry& file : std::filesystem::directory_iterator(subFolder)) {
+				std::filesystem::path extension = file.path().extension();
 
 				if (Utils::toLower(extension.string()) == ".appimage") {
 					appBinaryPath = file.path();

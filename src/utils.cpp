@@ -2,6 +2,7 @@
 
 #include "fileManagement.hpp"
 
+#include <cctype>
 #include <print>
 
 FileManagement fileManager;

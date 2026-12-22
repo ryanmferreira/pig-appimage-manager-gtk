@@ -3,6 +3,8 @@
 #include "fileManagement.hpp"
 
 #include <filesystem>
+#include <optional>
+#include <string>
 #include <toml++/toml.hpp>
 
 class Config {
@@ -11,5 +13,5 @@ class Config {
 	std::optional<toml::table> getConfig();
 
 	void setOutputDirectoryPath(std::string newPath);
-	fs::path getOutputDirectoryPath();
+	std::filesystem::path getOutputDirectoryPath();
 };

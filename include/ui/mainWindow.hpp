@@ -1,9 +1,11 @@
 #pragma once
 
+#include "discoverApps.hpp"
 #include "fileManagement.hpp"
-#include "scanApps.hpp"
 
+#include <filesystem>
 #include <gtkmm.h>
+#include <string>
 
 extern FileManagement fileManager;
 
@@ -26,8 +28,8 @@ class MainWindow : public Gtk::Window {
 
 	void showAboutDialog();
 	void showAddDialog();
-	void confirmUninstall(const fs::path& appPath);
+	void confirmUninstall(const std::filesystem::path& appPath);
 	void showMessage(const std::string& text);
 
-	void toggleSandboxFolder(const fs::path& appPath, const std::string& folderName);
+	void toggleSandboxFolder(const std::filesystem::path& appPath, const std::string& folderName);
 };

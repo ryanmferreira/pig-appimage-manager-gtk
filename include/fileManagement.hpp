@@ -3,8 +3,6 @@
 #include <filesystem>
 #include <string>
 
-namespace fs = std::filesystem;
-
 enum class LogLevel {
 	Info,
 	Success,
@@ -20,30 +18,30 @@ struct FileResult {
 
 class FileManagement {
   public:
-	fs::path getConfigFolderPath();
-	fs::path getHomePath();
+	std::filesystem::path getConfigFolderPath();
+	std::filesystem::path getHomePath();
 
-	fs::path getConfigFilePath();
+	std::filesystem::path getConfigFilePath();
 
 	std::string getUser();
 
-	fs::path defaultLocation = "Programs/AppImage";
+	std::filesystem::path defaultLocation = "Programs/AppImage";
 
-	fs::path getOutputDirectoryPath();
+	std::filesystem::path getOutputDirectoryPath();
 
-	FileResult createFolder(const fs::path& filePath);
+	FileResult createFolder(const std::filesystem::path& filePath);
 
-	FileResult copyFile(const fs::path& sourcePath);
-	FileResult giveExecPermissions(const fs::path& filePath);
+	FileResult copyFile(const std::filesystem::path& sourcePath);
+	FileResult giveExecPermissions(const std::filesystem::path& filePath);
 
-	FileResult createAppSandboxFolder(const fs::path& filePath, const std::string& folderName);
-	FileResult removeAppSandboxFolder(const fs::path& filePath, const std::string& folderName);
-	FileResult checkAppSandboxFolderExists(const fs::path& filePath, const std::string& folderName);
+	FileResult createAppSandboxFolder(const std::filesystem::path& filePath, const std::string& folderName);
+	FileResult removeAppSandboxFolder(const std::filesystem::path& filePath, const std::string& folderName);
+	FileResult checkAppSandboxFolderExists(const std::filesystem::path& filePath, const std::string& folderName);
 
-	FileResult launchApp(const fs::path& filePath);
+	FileResult launchApp(const std::filesystem::path& filePath);
 
-	FileResult openAppFolder(const fs::path& filePath);
+	FileResult openAppFolder(const std::filesystem::path& filePath);
 
-	FileResult deleteFileOrFolder(const fs::path& filePath);
-	FileResult purgeApp(const fs::path& filePath);
+	FileResult deleteFileOrFolder(const std::filesystem::path& filePath);
+	FileResult purgeApp(const std::filesystem::path& filePath);
 };

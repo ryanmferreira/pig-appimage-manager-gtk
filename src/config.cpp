@@ -6,13 +6,14 @@
 #include <filesystem>
 #include <fstream>
 #include <optional>
+#include <utility>
 
 extern FileManagement fileManager;
 
 std::optional<toml::table> Config::getConfig() {
-	const fs::path configPath = fileManager.getConfigFilePath();
+	const std::filesystem::path configPath = fileManager.getConfigFilePath();
 
-	if (!fs::exists(configPath)) {
+	if (!std::filesystem::exists(configPath)) {
 		return std::nullopt;
 	}
 
@@ -26,7 +27,7 @@ std::optional<toml::table> Config::getConfig() {
 }
 
 FileResult Config::createConfigFile() {
-	const fs::path configPath = fileManager.getConfigFilePath();
+	const std::filesystem::path configPath = fileManager.getConfigFilePath();
 
 	auto result = fileManager.createFolder(configPath.parent_path());
 
@@ -36,7 +37,7 @@ FileResult Config::createConfigFile() {
 
 	toml::table config;
 
-	if (fs::exists(configPath) && fs::is_regular_file(configPath)) {
+	if (std::filesystem::exists(configPath) && std::filesystem::is_regular_file(configPath)) {
 		auto existing = getConfig();
 
 		if (!existing) {
@@ -70,7 +71,7 @@ FileResult Config::createConfigFile() {
 }
 
 void Config::setOutputDirectoryPath(std::string newPath) {
-	const fs::path configPath = fileManager.getConfigFilePath();
+	const std::filesystem::path configPath = fileManager.getConfigFilePath();
 
 	auto config = getConfig();
 
@@ -90,7 +91,7 @@ void Config::setOutputDirectoryPath(std::string newPath) {
 	file.close();
 }
 
-fs::path Config::getOutputDirectoryPath() {
+std::filesystem::path Config::getOutputDirectoryPath() {
 	auto config = getConfig();
 
 	if (!config) {

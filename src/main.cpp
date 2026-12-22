@@ -6,10 +6,12 @@
 #include "ui/mainWindow.hpp"
 #include "utils.hpp"
 
+#include <filesystem>
+
 Config config;
 
 void checkDefaultFolder() {
-	if (!fs::exists(fileManager.getOutputDirectoryPath())) {
+	if (!std::filesystem::exists(fileManager.getOutputDirectoryPath())) {
 		Console::println("> Default folder not detected. Creating a new one: ");
 
 		fileManager.createFolder(fileManager.getOutputDirectoryPath());

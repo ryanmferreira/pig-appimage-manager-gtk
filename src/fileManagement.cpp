@@ -1,47 +1,45 @@
 #include "fileManagement.hpp"
 
+#include "config.hpp"
 #include "utils.hpp"
 
+#include <cstdint>
+#include <cstdlib>
 #include <filesystem>
-#include <giomm/error.h>
-#include <giomm/init.h>
-#include <giomm/permission.h>
 #include <giomm/subprocess.h>
 #include <glibmm/error.h>
 #include <glibmm/spawn.h>
 #include <string>
+#include <system_error>
 
 using namespace Console;
 
-#include "config.hpp"
-#include "fileManagement.hpp"
-
 extern Config config;
 
-fs::path FileManagement::getOutputDirectoryPath() {
-	fs::path configStoragePath = config.getOutputDirectoryPath();
+std::filesystem::path FileManagement::getOutputDirectoryPath() {
+	std::filesystem::path configStoragePath = config.getOutputDirectoryPath();
 
-	if (fs::exists(configStoragePath)) {
+	if (std::filesystem::exists(configStoragePath)) {
 		return configStoragePath;
 	}
 
 	return getHomePath() / defaultLocation;
 }
 
-fs::path FileManagement::getHomePath() {
+std::filesystem::path FileManagement::getHomePath() {
 	const std::string home = std::getenv("HOME") ? std::getenv("HOME") : "";
 
 	return home;
 }
 
-fs::path FileManagement::getConfigFolderPath() {
+std::filesystem::path FileManagement::getConfigFolderPath() {
 	const char* xdg = std::getenv("XDG_CONFIG_HOME");
 
 	if (xdg && *xdg) {
-		return fs::path(xdg);
+		return std::filesystem::path(xdg);
 	}
 
-	fs::path home = getHomePath();
+	std::filesystem::path home = getHomePath();
 
 	if (home.empty()) {
 		return {};
@@ -50,7 +48,7 @@ fs::path FileManagement::getConfigFolderPath() {
 	return home / ".config";
 }
 
-fs::path FileManagement::getConfigFilePath() {
+std::filesystem::path FileManagement::getConfigFilePath() {
 	return getConfigFolderPath() / "pig" / "config.toml";
 }
 
@@ -84,11 +82,11 @@ void showPermissions(std::filesystem::perms permission) {
 	Console::println("");
 }
 
-FileResult FileManagement::createFolder(const fs::path& filePath) {
+FileResult FileManagement::createFolder(const std::filesystem::path& filePath) {
 	std::string message;
 
 	try {
-		bool created = fs::create_directories(filePath);
+		bool created = std::filesystem::create_directories(filePath);
 
 		if (created) {
 			message = "Folder " + filePath.string() + " created successfully!";
@@ -96,7 +94,7 @@ FileResult FileManagement::createFolder(const fs::path& filePath) {
 
 			return {true, LogLevel::Success, message};
 		}
-	} catch (const fs::filesystem_error& error) {
+	} catch (const std::filesystem::filesystem_error& error) {
 		if (error.code() == std::errc::file_exists) {
 			message = "Home folder " + filePath.string() + " already exists. Skipping creation.";
 			Console::printWarning(message);
@@ -113,17 +111,17 @@ FileResult FileManagement::createFolder(const fs::path& filePath) {
 	return {};
 }
 
-FileResult FileManagement::copyFile(const fs::path& sourcePath) {
+FileResult FileManagement::copyFile(const std::filesystem::path& sourcePath) {
 	std::string message;
 
-	const fs::path outputDirectoryPath = getOutputDirectoryPath();
+	const std::filesystem::path outputDirectoryPath = getOutputDirectoryPath();
 
-	fs::path appFolderName = sourcePath.stem();
-	fs::path appFolder = outputDirectoryPath / appFolderName;
+	std::filesystem::path appFolderName = sourcePath.stem();
+	std::filesystem::path appFolder = outputDirectoryPath / appFolderName;
 
-	fs::path fileName = sourcePath.filename();
+	std::filesystem::path fileName = sourcePath.filename();
 
-	fs::path destinationPath = appFolder / fileName;
+	std::filesystem::path destinationPath = appFolder / fileName;
 
 	try {
 		FileResult result = createFolder(appFolder);
@@ -132,12 +130,12 @@ FileResult FileManagement::copyFile(const fs::path& sourcePath) {
 			return result;
 		}
 
-		if (fs::exists(destinationPath)) {
+		if (std::filesystem::exists(destinationPath)) {
 			message = "File " + fileName.string() + " already exists in " + outputDirectoryPath.string() + ". Replacing it.";
 			Console::printWarning(message);
 		}
 
-		bool copied = fs::copy_file(sourcePath, destinationPath, fs::copy_options::overwrite_existing);
+		bool copied = std::filesystem::copy_file(sourcePath, destinationPath, std::filesystem::copy_options::overwrite_existing);
 
 		if (copied) {
 			message = "Copied file " + destinationPath.filename().string() + " to " + destinationPath.string();
@@ -151,7 +149,7 @@ FileResult FileManagement::copyFile(const fs::path& sourcePath) {
 
 			return {true, LogLevel::Success, message};
 		}
-	} catch (const fs::filesystem_error& error) {
+	} catch (const std::filesystem::filesystem_error& error) {
 		message = "Error copying file: " + error.code().message();
 		Console::printError(message);
 
@@ -161,11 +159,11 @@ FileResult FileManagement::copyFile(const fs::path& sourcePath) {
 	return {};
 }
 
-FileResult FileManagement::giveExecPermissions(const fs::path& filePath) {
+FileResult FileManagement::giveExecPermissions(const std::filesystem::path& filePath) {
 	std::string message;
 
 	try {
-		fs::permissions(filePath, fs::perms::owner_exec, fs::perm_options::add);
+		std::filesystem::permissions(filePath, std::filesystem::perms::owner_exec, std::filesystem::perm_options::add);
 
 		message = "Execution permission added successfully for the file " + filePath.filename().string();
 		Console::printSuccess(message);
@@ -173,7 +171,7 @@ FileResult FileManagement::giveExecPermissions(const fs::path& filePath) {
 		showPermissions(std::filesystem::status(filePath).permissions());
 
 		return {true, LogLevel::Success, message};
-	} catch (const fs::filesystem_error& error) {
+	} catch (const std::filesystem::filesystem_error& error) {
 		message = "Error giving execution permission: " + error.code().message();
 		Console::printError(message);
 
@@ -183,7 +181,7 @@ FileResult FileManagement::giveExecPermissions(const fs::path& filePath) {
 	return {};
 }
 
-FileResult FileManagement::launchApp(const fs::path& filePath) {
+FileResult FileManagement::launchApp(const std::filesystem::path& filePath) {
 	Console::printInfo("Attempting to launch " + filePath.filename().string() + "...");
 	std::string message;
 
@@ -213,14 +211,14 @@ FileResult FileManagement::launchApp(const fs::path& filePath) {
 	}
 }
 
-FileResult FileManagement::createAppSandboxFolder(const fs::path& filePath, const std::string& folderName) {
+FileResult FileManagement::createAppSandboxFolder(const std::filesystem::path& filePath, const std::string& folderName) {
 	Console::printInfo("Creating ." + folderName + " folder for " + filePath.filename().string());
 	std::string message;
 
 	try {
-		fs::path sandboxFolder = filePath.string() + "." + folderName;
+		std::filesystem::path sandboxFolder = filePath.string() + "." + folderName;
 
-		if (!fs::exists(sandboxFolder)) {
+		if (!std::filesystem::exists(sandboxFolder)) {
 			FileResult execResult = createFolder(sandboxFolder);
 			message = execResult.message;
 
@@ -236,7 +234,7 @@ FileResult FileManagement::createAppSandboxFolder(const fs::path& filePath, cons
 		}
 
 		return {true, LogLevel::Success, message};
-	} catch (const fs::filesystem_error& error) {
+	} catch (const std::filesystem::filesystem_error& error) {
 		message = "Error creating ." + folderName + " folder: " + error.code().message();
 		Console::printError(message);
 
@@ -246,12 +244,12 @@ FileResult FileManagement::createAppSandboxFolder(const fs::path& filePath, cons
 	return {};
 }
 
-FileResult FileManagement::removeAppSandboxFolder(const fs::path& filePath, const std::string& folderName) {
+FileResult FileManagement::removeAppSandboxFolder(const std::filesystem::path& filePath, const std::string& folderName) {
 	Console::printInfo("Removing ." + folderName + " folder for " + filePath.filename().string());
 	std::string message;
 
 	try {
-		fs::path sandboxFolder = filePath.string() + "." + folderName;
+		std::filesystem::path sandboxFolder = filePath.string() + "." + folderName;
 
 		FileResult result = deleteFileOrFolder(sandboxFolder);
 
@@ -261,7 +259,7 @@ FileResult FileManagement::removeAppSandboxFolder(const fs::path& filePath, cons
 
 			return {true, LogLevel::Success, message};
 		}
-	} catch (const fs::filesystem_error& error) {
+	} catch (const std::filesystem::filesystem_error& error) {
 		message = "Error removing ." + folderName + " folder: " + error.code().message();
 		Console::printError(message);
 
@@ -271,13 +269,13 @@ FileResult FileManagement::removeAppSandboxFolder(const fs::path& filePath, cons
 	return {};
 }
 
-FileResult FileManagement::checkAppSandboxFolderExists(const fs::path& filePath, const std::string& folderName) {
+FileResult FileManagement::checkAppSandboxFolderExists(const std::filesystem::path& filePath, const std::string& folderName) {
 	std::string message;
 
 	try {
-		fs::path sandboxFolder = filePath.string() + "." + folderName;
+		std::filesystem::path sandboxFolder = filePath.string() + "." + folderName;
 
-		if (fs::exists(sandboxFolder)) {
+		if (std::filesystem::exists(sandboxFolder)) {
 			message = "Found ." + folderName + " folder for " + filePath.filename().string();
 
 			return {true, LogLevel::Success, message};
@@ -286,7 +284,7 @@ FileResult FileManagement::checkAppSandboxFolderExists(const fs::path& filePath,
 
 			return {false, LogLevel::Warning, message};
 		}
-	} catch (const fs::filesystem_error& error) {
+	} catch (const std::filesystem::filesystem_error& error) {
 		message = "Error searching for ." + folderName + " folder: " + error.code().message();
 
 		return {false, LogLevel::Error, message};
@@ -295,12 +293,12 @@ FileResult FileManagement::checkAppSandboxFolderExists(const fs::path& filePath,
 	return {};
 }
 
-FileResult FileManagement::deleteFileOrFolder(const fs::path& filePath) {
+FileResult FileManagement::deleteFileOrFolder(const std::filesystem::path& filePath) {
 	std::string message;
 
 	try {
-		if (fs::exists(filePath)) {
-			uintmax_t deleted = fs::remove_all(filePath);
+		if (std::filesystem::exists(filePath)) {
+			uintmax_t deleted = std::filesystem::remove_all(filePath);
 
 			if (deleted) {
 				message = "Deleted file " + filePath.string() + "!";
@@ -314,7 +312,7 @@ FileResult FileManagement::deleteFileOrFolder(const fs::path& filePath) {
 
 			return {false, LogLevel::Warning, message};
 		}
-	} catch (const fs::filesystem_error& error) {
+	} catch (const std::filesystem::filesystem_error& error) {
 		message = "Error deleting file: " + error.code().message();
 		Console::printError(message);
 
@@ -324,13 +322,13 @@ FileResult FileManagement::deleteFileOrFolder(const fs::path& filePath) {
 	return {};
 }
 
-FileResult FileManagement::purgeApp(const fs::path& filePath) {
+FileResult FileManagement::purgeApp(const std::filesystem::path& filePath) {
 	std::string message;
 
-	const fs::path outputDirectoryPath = getOutputDirectoryPath();
+	const std::filesystem::path outputDirectoryPath = getOutputDirectoryPath();
 
-	fs::path appFolder = filePath.parent_path();
-	fs::path storage = appFolder.parent_path();
+	std::filesystem::path appFolder = filePath.parent_path();
+	std::filesystem::path storage = appFolder.parent_path();
 
 	if (appFolder == outputDirectoryPath || storage != outputDirectoryPath) {
 		message = "File " + filePath.string() + " is not located in the default folder. Cannot uninstall.";
@@ -347,8 +345,8 @@ FileResult FileManagement::purgeApp(const fs::path& filePath) {
 	}
 
 	try {
-		if (fs::exists(filePath)) {
-			uintmax_t deleted = fs::remove_all(filePath.parent_path());
+		if (std::filesystem::exists(filePath)) {
+			uintmax_t deleted = std::filesystem::remove_all(filePath.parent_path());
 
 			if (deleted) {
 				message = "Deleted app " + filePath.string() + "!";
@@ -362,7 +360,7 @@ FileResult FileManagement::purgeApp(const fs::path& filePath) {
 
 			return {false, LogLevel::Warning, message};
 		}
-	} catch (const fs::filesystem_error& error) {
+	} catch (const std::filesystem::filesystem_error& error) {
 		message = "Error deleting app: " + error.code().message();
 		Console::printError(message);
 
@@ -373,11 +371,11 @@ FileResult FileManagement::purgeApp(const fs::path& filePath) {
 }
 
 // NEW: Show the folder containing the AppImage file in the default file manager
-FileResult FileManagement::openAppFolder(const fs::path& filePath) {
+FileResult FileManagement::openAppFolder(const std::filesystem::path& filePath) {
 	std::string message;
 
 	try {
-		if (fs::exists(filePath)) {
+		if (std::filesystem::exists(filePath)) {
 			Gio::Subprocess::create({"xdg-open", filePath.parent_path().string()});
 
 			message = "Opening folder " + filePath.string() + "...";

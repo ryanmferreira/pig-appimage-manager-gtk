@@ -4,14 +4,12 @@
 #include <string>
 #include <vector>
 
-namespace fs = std::filesystem;
-
 struct AppImageMetadata {
 	std::string appName;
-	fs::path appPath;
+	std::filesystem::path appPath;
 	bool hasHomeFolder = false;
 	bool hasConfigFolder = false;
 };
 
-std::vector<AppImageMetadata> discoverInstalledApps(fs::path storagePath);
+std::vector<AppImageMetadata> discoverInstalledApps(std::filesystem::path storagePath);
 void listInstalledApps();
