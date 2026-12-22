@@ -1,11 +1,9 @@
-#include "scanApps.hpp"
+#include "discoverApps.hpp"
 
 #include "fileManagement.hpp"
 #include "utils.hpp"
 
-#include <filesystem>
-#include <string>
-#include <vector>
+#include <algorithm>
 
 using namespace Console;
 
@@ -50,7 +48,13 @@ std::vector<AppImageMetadata> discoverInstalledApps(fs::path storagePath) {
 		}
 	}
 
-	return installedApps;
+	auto sortedApps = std::move(installedApps);
+
+	std::sort(sortedApps.begin(), sortedApps.end(), [](const AppImageMetadata& a, const AppImageMetadata& b) {
+		return Utils::toLower(a.appName) < Utils::toLower(b.appName);
+	});
+
+	return sortedApps;
 }
 
 void listInstalledApps() {
