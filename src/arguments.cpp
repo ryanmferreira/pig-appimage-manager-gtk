@@ -1,7 +1,7 @@
 #include "arguments.hpp"
 
 #include "fileManagement.hpp"
-#include "scanApps.hpp"
+#include "discoverApps.hpp"
 #include "utils.hpp"
 
 #include <filesystem>
