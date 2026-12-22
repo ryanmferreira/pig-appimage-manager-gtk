@@ -11,8 +11,8 @@ using namespace Console;
 
 extern FileManagement fileManager;
 
-std::vector<AppImageInfo> discoverInstalledApps(fs::path storagePath) {
-	std::vector<AppImageInfo> installedApps;
+std::vector<AppImageMetadata> discoverInstalledApps(fs::path storagePath) {
+	std::vector<AppImageMetadata> installedApps;
 
 	Console::printInfo("Scanning " + storagePath.string() + " folder...");
 
@@ -39,7 +39,7 @@ std::vector<AppImageInfo> discoverInstalledApps(fs::path storagePath) {
 			}
 
 			if (!appBinaryPath.empty()) {
-				AppImageInfo app;
+				AppImageMetadata app;
 				app.appName = appName;
 				app.appPath = appBinaryPath;
 				app.hasConfigFolder = fileManager.checkAppSandboxFolderExists(appBinaryPath, "config").ok;
@@ -54,7 +54,7 @@ std::vector<AppImageInfo> discoverInstalledApps(fs::path storagePath) {
 }
 
 void listInstalledApps() {
-	std::vector<AppImageInfo> installedApps = discoverInstalledApps(fileManager.getOutputDirectoryPath());
+	std::vector<AppImageMetadata> installedApps = discoverInstalledApps(fileManager.getOutputDirectoryPath());
 
 	Console::println("\n> Installed AppImage apps:");
 
@@ -63,7 +63,7 @@ void listInstalledApps() {
 		return;
 	}
 
-	for (const AppImageInfo& app : installedApps) {
+	for (const AppImageMetadata& app : installedApps) {
 		Console::println(" - " + app.appName + " (" + app.appPath.string() + ")");
 	}
 }

@@ -21,7 +21,7 @@ class MainWindow : public Gtk::Window {
 
 	static int launchMainWindow(int argc, char* argv[]);
 
-	void createAppListItem(const AppImageInfo& app);
+	void createAppListItem(const AppImageMetadata& app);
 	void reloadAppList();
 
 	void showAboutDialog();

@@ -5,12 +5,12 @@
 
 namespace fs = std::filesystem;
 
-struct AppImageInfo {
+struct AppImageMetadata {
 	std::string appName;
 	fs::path appPath;
 	bool hasHomeFolder = false;
 	bool hasConfigFolder = false;
 };
 
-std::vector<AppImageInfo> discoverInstalledApps(fs::path storagePath);
+std::vector<AppImageMetadata> discoverInstalledApps(fs::path storagePath);
 void listInstalledApps();

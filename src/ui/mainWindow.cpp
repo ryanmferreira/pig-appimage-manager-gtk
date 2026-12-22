@@ -252,6 +252,17 @@ Gtk::Widget* MainWindow::createApplicationsPage() {
 	appSearchInput->set_hexpand(true);
 	appSearchInput->set_tooltip_text("Search installed applications");
 
+	appListBox->set_filter_func([appSearchInput](Gtk::ListBoxRow* row) {
+		const std::string query = Utils::toLower(appSearchInput->get_text());
+		const std::string name = Utils::toLower(row->get_name());
+
+		return name.find(query) != std::string::npos;
+	});
+
+	appSearchInput->signal_search_changed().connect([this]() {
+		appListBox->invalidate_filter();
+	});
+
 	toolbarBox->append(*appSearchInput);
 	toolbarBox->append(*refreshButton);
 	toolbarBox->append(*addButton);
@@ -278,7 +289,7 @@ Gtk::Widget* MainWindow::createApplicationsPage() {
 void MainWindow::reloadAppList() {
 	appListBox->remove_all();
 
-	std::vector<AppImageInfo> installedApps = discoverInstalledApps(fileManager.getOutputDirectoryPath());
+	std::vector<AppImageMetadata> installedApps = discoverInstalledApps(fileManager.getOutputDirectoryPath());
 
 	std::string text = std::to_string(installedApps.size()) + " apps installed";
 
@@ -286,12 +297,12 @@ void MainWindow::reloadAppList() {
 	appCountLabel->add_css_class("dim-label");
 	appCountLabel->set_halign(Gtk::Align::START);
 
-	for (const AppImageInfo& app : installedApps) {
+	for (const AppImageMetadata& app : installedApps) {
 		createAppListItem(app);
 	}
 }
 
-void MainWindow::createAppListItem(const AppImageInfo& app) {
+void MainWindow::createAppListItem(const AppImageMetadata& app) {
 	/* Expected layout:
 	  +--------------------------+
 	  | [icon] App Name                                 < :  |
@@ -300,6 +311,7 @@ void MainWindow::createAppListItem(const AppImageInfo& app) {
 	*/
 
 	auto* appRow = Gtk::make_managed<Gtk::ListBoxRow>();
+	appRow->set_name(app.appName);
 
 	auto* rowBox = Gtk::make_managed<Gtk::Box>();
 	rowBox->set_orientation(Gtk::Orientation::HORIZONTAL);
@@ -335,7 +347,6 @@ void MainWindow::createAppListItem(const AppImageInfo& app) {
 	appPathLabel->add_css_class("dim-label");
 
 	// Create a "launch" button for the app
-
 	auto* launchButton = Gtk::make_managed<Gtk::Button>();
 	launchButton->set_icon_name("media-playback-start-symbolic");
 	launchButton->add_css_class("flat");
@@ -351,14 +362,12 @@ void MainWindow::createAppListItem(const AppImageInfo& app) {
 	});
 
 	// Create a "more" button with a popover menu for additional actions
-
 	auto* moreButton = Gtk::make_managed<Gtk::MenuButton>();
 	moreButton->set_icon_name("view-more-symbolic");
 	moreButton->add_css_class("flat");
 	moreButton->set_tooltip_text("More options for " + app.appName);
 
 	// Create a popover menu for the "more" button
-
 	auto* appActionsPopover = Gtk::make_managed<Gtk::Popover>();
 	appActionsPopover->add_css_class("menu");
 
@@ -423,7 +432,6 @@ void MainWindow::createAppListItem(const AppImageInfo& app) {
 	rowActionsBox->append(*moreButton);
 
 	// Add widgets to the row
-
 	appNameBox->append(*appIcon);
 	appNameBox->append(*appNameLabel);
 
