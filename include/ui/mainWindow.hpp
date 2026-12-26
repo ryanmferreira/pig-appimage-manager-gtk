@@ -17,9 +17,13 @@ class MainWindow : public Gtk::Window {
 	Gtk::Widget* createSettingsPage();
 
 	Gtk::Stack stack;
+
 	Gtk::ListBox navigationList;
 	Gtk::ListBox* appListBox = nullptr;
+
 	Gtk::Label* appCountLabel = nullptr;
+
+	Gtk::Entry* outputDirectoryEntry = nullptr;
 
 	static int launchMainWindow(int argc, char* argv[]);
 
@@ -27,7 +31,10 @@ class MainWindow : public Gtk::Window {
 	void reloadAppList();
 
 	void showAboutDialog();
-	void showAddDialog();
+
+	void showAddNewAppImageDialog();
+	void showSelectFolderDialog();
+
 	void confirmUninstall(const std::filesystem::path& appPath);
 	void showMessage(const std::string& text);
 

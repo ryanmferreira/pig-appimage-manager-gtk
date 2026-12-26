@@ -1,6 +1,6 @@
 #include "fileManagement.hpp"
 
-#include "config.hpp"
+#include "configManagement.hpp"
 #include "utils.hpp"
 
 #include <cstdint>
@@ -11,6 +11,7 @@
 #include <glibmm/spawn.h>
 #include <string>
 #include <system_error>
+#include <utility>
 
 using namespace Console;
 
@@ -92,19 +93,19 @@ FileResult FileManagement::createFolder(const std::filesystem::path& filePath) {
 			message = "Folder " + filePath.string() + " created successfully!";
 			Console::printSuccess(message);
 
-			return {true, LogLevel::Success, message};
+			return {true, LogLevel::Success, std::move(message)};
 		}
 	} catch (const std::filesystem::filesystem_error& error) {
 		if (error.code() == std::errc::file_exists) {
 			message = "Home folder " + filePath.string() + " already exists. Skipping creation.";
 			Console::printWarning(message);
 
-			return {false, LogLevel::Warning, message};
+			return {false, LogLevel::Warning, std::move(message)};
 		} else {
 			message = "Error creating folder: " + error.code().message();
 			Console::printError(message);
 
-			return {false, LogLevel::Error, message};
+			return {false, LogLevel::Error, std::move(message)};
 		}
 	}
 
@@ -147,13 +148,13 @@ FileResult FileManagement::copyFile(const std::filesystem::path& sourcePath) {
 				return execResult;
 			}
 
-			return {true, LogLevel::Success, message};
+			return {true, LogLevel::Success, std::move(message)};
 		}
 	} catch (const std::filesystem::filesystem_error& error) {
 		message = "Error copying file: " + error.code().message();
 		Console::printError(message);
 
-		return {false, LogLevel::Error, message};
+		return {false, LogLevel::Error, std::move(message)};
 	}
 
 	return {};
@@ -170,12 +171,12 @@ FileResult FileManagement::giveExecPermissions(const std::filesystem::path& file
 
 		showPermissions(std::filesystem::status(filePath).permissions());
 
-		return {true, LogLevel::Success, message};
+		return {true, LogLevel::Success, std::move(message)};
 	} catch (const std::filesystem::filesystem_error& error) {
 		message = "Error giving execution permission: " + error.code().message();
 		Console::printError(message);
 
-		return {false, LogLevel::Error, message};
+		return {false, LogLevel::Error, std::move(message)};
 	}
 
 	return {};
@@ -191,7 +192,7 @@ FileResult FileManagement::launchApp(const std::filesystem::path& filePath) {
 		message = "Launching " + filePath.filename().string() + "...";
 		Console::printSuccess(message);
 
-		return {true, LogLevel::Success, message};
+		return {true, LogLevel::Success, std::move(message)};
 	} catch (const Glib::Error& error) {
 		// Finally now the app give permissions if the user tries to launch it and it doesn't have execution permissions yet.
 		if (error.code() == Glib::SpawnError::ACCES) {
@@ -207,7 +208,7 @@ FileResult FileManagement::launchApp(const std::filesystem::path& filePath) {
 		message = error.what();
 		Console::printError(message);
 
-		return {false, LogLevel::Error, message};
+		return {false, LogLevel::Error, std::move(message)};
 	}
 }
 
@@ -220,10 +221,10 @@ FileResult FileManagement::createAppSandboxFolder(const std::filesystem::path& f
 
 		if (!std::filesystem::exists(sandboxFolder)) {
 			FileResult execResult = createFolder(sandboxFolder);
-			message = execResult.message;
+			message = std::move(execResult.message);
 
 			if (!execResult.ok) {
-				return {false, LogLevel::Warning, message};
+				return {false, LogLevel::Warning, std::move(message)};
 			}
 
 			message = "Created ." + folderName + " folder for " + filePath.filename().string();
@@ -233,12 +234,12 @@ FileResult FileManagement::createAppSandboxFolder(const std::filesystem::path& f
 			Console::printWarning(message);
 		}
 
-		return {true, LogLevel::Success, message};
+		return {true, LogLevel::Success, std::move(message)};
 	} catch (const std::filesystem::filesystem_error& error) {
 		message = "Error creating ." + folderName + " folder: " + error.code().message();
 		Console::printError(message);
 
-		return {false, LogLevel::Error, message};
+		return {false, LogLevel::Error, std::move(message)};
 	}
 
 	return {};
@@ -257,13 +258,13 @@ FileResult FileManagement::removeAppSandboxFolder(const std::filesystem::path& f
 			message = "Removed ." + folderName + " folder for " + filePath.filename().string();
 			Console::printSuccess(message);
 
-			return {true, LogLevel::Success, message};
+			return {true, LogLevel::Success, std::move(message)};
 		}
 	} catch (const std::filesystem::filesystem_error& error) {
 		message = "Error removing ." + folderName + " folder: " + error.code().message();
 		Console::printError(message);
 
-		return {false, LogLevel::Error, message};
+		return {false, LogLevel::Error, std::move(message)};
 	}
 
 	return {};
@@ -278,16 +279,16 @@ FileResult FileManagement::checkAppSandboxFolderExists(const std::filesystem::pa
 		if (std::filesystem::exists(sandboxFolder)) {
 			message = "Found ." + folderName + " folder for " + filePath.filename().string();
 
-			return {true, LogLevel::Success, message};
+			return {true, LogLevel::Success, std::move(message)};
 		} else {
 			message = "The ." + folderName + " folder for " + filePath.filename().string() + " does not exist.";
 
-			return {false, LogLevel::Warning, message};
+			return {false, LogLevel::Warning, std::move(message)};
 		}
 	} catch (const std::filesystem::filesystem_error& error) {
 		message = "Error searching for ." + folderName + " folder: " + error.code().message();
 
-		return {false, LogLevel::Error, message};
+		return {false, LogLevel::Error, std::move(message)};
 	}
 
 	return {};
@@ -304,19 +305,19 @@ FileResult FileManagement::deleteFileOrFolder(const std::filesystem::path& fileP
 				message = "Deleted file " + filePath.string() + "!";
 				Console::printSuccess(message);
 
-				return {true, LogLevel::Success, message};
+				return {true, LogLevel::Success, std::move(message)};
 			}
 		} else {
 			message = "File " + filePath.string() + " does not exist.";
 			Console::printWarning(message);
 
-			return {false, LogLevel::Warning, message};
+			return {false, LogLevel::Warning, std::move(message)};
 		}
 	} catch (const std::filesystem::filesystem_error& error) {
 		message = "Error deleting file: " + error.code().message();
 		Console::printError(message);
 
-		return {false, LogLevel::Error, message};
+		return {false, LogLevel::Error, std::move(message)};
 	}
 
 	return {};
@@ -334,14 +335,14 @@ FileResult FileManagement::purgeApp(const std::filesystem::path& filePath) {
 		message = "File " + filePath.string() + " is not located in the default folder. Cannot uninstall.";
 		Console::printError(message);
 
-		return {false, LogLevel::Error, message};
+		return {false, LogLevel::Error, std::move(message)};
 	}
 
 	if (Utils::toLower(filePath.extension()) != ".appimage") {
 		message = "File " + filePath.string() + " is not a valid AppImage.";
 		Console::printError(message);
 
-		return {false, LogLevel::Error, message};
+		return {false, LogLevel::Error, std::move(message)};
 	}
 
 	try {
@@ -352,19 +353,19 @@ FileResult FileManagement::purgeApp(const std::filesystem::path& filePath) {
 				message = "Deleted app " + filePath.string() + "!";
 				Console::printSuccess(message);
 
-				return {true, LogLevel::Success, message};
+				return {true, LogLevel::Success, std::move(message)};
 			}
 		} else {
 			message = "File " + filePath.string() + " does not exist.";
 			Console::printWarning(message);
 
-			return {false, LogLevel::Warning, message};
+			return {false, LogLevel::Warning, std::move(message)};
 		}
 	} catch (const std::filesystem::filesystem_error& error) {
 		message = "Error deleting app: " + error.code().message();
 		Console::printError(message);
 
-		return {false, LogLevel::Error, message};
+		return {false, LogLevel::Error, std::move(message)};
 	}
 
 	return {};
@@ -381,18 +382,18 @@ FileResult FileManagement::openAppFolder(const std::filesystem::path& filePath) 
 			message = "Opening folder " + filePath.string() + "...";
 			Console::printSuccess(message);
 
-			return {true, LogLevel::Success, message};
+			return {true, LogLevel::Success, std::move(message)};
 		} else {
 			message = "File " + filePath.string() + " does not exist.";
 			Console::printWarning(message);
 
-			return {false, LogLevel::Warning, message};
+			return {false, LogLevel::Warning, std::move(message)};
 		}
 	} catch (const Glib::Error& error) {
 		message = error.what();
 		Console::printError(message);
 
-		return {false, LogLevel::Error, message};
+		return {false, LogLevel::Error, std::move(message)};
 	}
 
 	return {};

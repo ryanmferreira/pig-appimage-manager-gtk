@@ -40,23 +40,21 @@ std::vector<AppImageMetadata> discoverInstalledApps(std::filesystem::path storag
 
 			if (!appBinaryPath.empty()) {
 				AppImageMetadata app;
-				app.appName = appName;
-				app.appPath = appBinaryPath;
+				app.appName = std::move(appName);
 				app.hasConfigFolder = fileManager.checkAppSandboxFolderExists(appBinaryPath, "config").ok;
 				app.hasHomeFolder = fileManager.checkAppSandboxFolderExists(appBinaryPath, "home").ok;
+				app.appPath = std::move(appBinaryPath);
 
-				installedApps.push_back(app);
+				installedApps.push_back(std::move(app));
 			}
 		}
 	}
 
-	auto sortedApps = std::move(installedApps);
-
-	std::sort(sortedApps.begin(), sortedApps.end(), [](const AppImageMetadata& a, const AppImageMetadata& b) {
+	std::sort(installedApps.begin(), installedApps.end(), [](const AppImageMetadata& a, const AppImageMetadata& b) {
 		return Utils::toLower(a.appName) < Utils::toLower(b.appName);
 	});
 
-	return sortedApps;
+	return installedApps;
 }
 
 void listInstalledApps() {

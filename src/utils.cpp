@@ -4,6 +4,7 @@
 
 #include <cctype>
 #include <print>
+#include <utility>
 
 FileManagement fileManager;
 
@@ -40,13 +41,11 @@ void printInfo(const std::string& message) {
 
 namespace Utils {
 std::string toLower(std::string input) {
-	std::string result = input;
-
-	for (char& character : result) {
+	for (char& character : input) {
 		character = static_cast<char>(tolower(static_cast<unsigned char>(character)));
 	}
 
-	return result;
+	return input;
 }
 
 std::string greeting() {
@@ -56,7 +55,7 @@ std::string greeting() {
 
 	if (!user.empty()) {
 		user[0] = static_cast<char>(std::toupper(user[0]));
-		name = user;
+		name = std::move(user);
 	} else {
 		name = "User";
 	}

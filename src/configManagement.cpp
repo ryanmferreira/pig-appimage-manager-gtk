@@ -1,4 +1,4 @@
-#include "config.hpp"
+#include "configManagement.hpp"
 
 #include "fileManagement.hpp"
 #include "utils.hpp"
@@ -79,7 +79,7 @@ void Config::setOutputDirectoryPath(std::string newPath) {
 		return;
 	}
 
-	config->insert_or_assign("outputDirectoryPath", newPath);
+	config->insert_or_assign("outputDirectoryPath", std::move(newPath));
 
 	std::ofstream file(configPath);
 

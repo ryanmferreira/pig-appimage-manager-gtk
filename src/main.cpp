@@ -1,7 +1,7 @@
 #include "main.hpp"
 
 #include "arguments.hpp"
-#include "config.hpp"
+#include "configManagement.hpp"
 #include "fileManagement.hpp"
 #include "ui/mainWindow.hpp"
 #include "utils.hpp"

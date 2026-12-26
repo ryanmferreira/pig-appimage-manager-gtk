@@ -13,7 +13,7 @@ add_executable(pig
     src/fileManagement.cpp
     src/discoverApps.cpp
     src/utils.cpp
-    src/config.cpp
+    src/configManagement.cpp
     src/ui/mainWindow.cpp
 )
 

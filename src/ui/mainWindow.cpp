@@ -1,9 +1,14 @@
 #include "ui/mainWindow.hpp"
 
+#include "configManagement.hpp"
 #include "utils.hpp"
 
 #include <filesystem>
+#include <gtkmm/filechooserdialog.h>
+#include <gtkmm/filedialog.h>
 #include <vector>
+
+extern Config config;
 
 namespace {
 Gtk::Button* createMenuItemButton() {
@@ -157,7 +162,8 @@ MainWindow::MainWindow() {
 	navigationList.set_margin_start(8);
 	navigationList.set_margin_end(8);
 
-	stack.add(*createApplicationsPage(), "apps");
+	stack.add(*createApplicationsPage(), "applications");
+	stack.add(*createSettingsPage(), "settings");
 
 	auto* sidebarBox = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 12);
 	sidebarBox->add_css_class("sidebar-card");
@@ -169,6 +175,13 @@ MainWindow::MainWindow() {
 
 	navigationList.append(*appsNavRow);
 	navigationList.append(*settingsNavRow);
+
+	appsNavRow->set_name("applications");
+	settingsNavRow->set_name("settings");
+
+	navigationList.signal_row_selected().connect([this](Gtk::ListBoxRow* row) {
+		stack.set_visible_child(row->get_name());
+	});
 
 	navigationList.select_row(*appsNavRow);
 
@@ -218,7 +231,7 @@ Gtk::Widget* MainWindow::createApplicationsPage() {
 	refreshButton->set_valign(Gtk::Align::CENTER);
 
 	addButton->signal_clicked().connect([this]() {
-		showAddDialog();
+		showAddNewAppImageDialog();
 	});
 
 	refreshButton->signal_clicked().connect([this]() {
@@ -441,10 +454,108 @@ void MainWindow::createAppListItem(const AppImageMetadata& app) {
 }
 
 Gtk::Widget* MainWindow::createSettingsPage() {
-	return Gtk::make_managed<Gtk::Label>("Settings page (coming soon)");
+	auto* pageContent = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 24);
+	pageContent->set_margin(16);
+
+	auto* title = Gtk::make_managed<Gtk::Label>("Settings");
+	title->add_css_class("title-1");
+	title->set_xalign(0);
+	pageContent->append(*title);
+
+	auto* storageSection = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 6);
+
+	auto* storageTitle = Gtk::make_managed<Gtk::Label>("Storage");
+	storageTitle->add_css_class("title-4");
+	storageTitle->set_xalign(0);
+
+	auto* folderCard = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL);
+	folderCard->add_css_class("card");
+
+	auto* folderRow = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 4);
+	folderRow->set_margin_top(16);
+	folderRow->set_margin_bottom(16);
+	folderRow->set_margin_start(16);
+	folderRow->set_margin_end(16);
+
+	auto* folderLabel = Gtk::make_managed<Gtk::Label>("Default folder");
+	folderLabel->add_css_class("heading");
+	folderLabel->set_xalign(0);
+
+	auto* folderHint = Gtk::make_managed<Gtk::Label>("Path where newly added AppImages will be copied.");
+	folderHint->add_css_class("dim-label");
+	folderHint->add_css_class("caption");
+	folderHint->set_xalign(0);
+	folderHint->set_wrap(true);
+	folderHint->set_wrap_mode(Pango::WrapMode::WORD);
+
+	auto* folderInputRow = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL, 8);
+	folderInputRow->set_margin_top(8);
+
+	outputDirectoryEntry = Gtk::make_managed<Gtk::Entry>();
+	outputDirectoryEntry->set_text(fileManager.getOutputDirectoryPath().string());
+	outputDirectoryEntry->set_placeholder_text(fileManager.getOutputDirectoryPath().string());
+	outputDirectoryEntry->set_tooltip_text("Full path to the folder used to store AppImages. Choose where imported AppImages are stored. Changing this folder does not move existing files.");
+	outputDirectoryEntry->set_hexpand(true);
+
+	outputDirectoryEntry->signal_changed().connect([this]() {
+		config.setOutputDirectoryPath(outputDirectoryEntry->get_text());
+		reloadAppList();
+	});
+
+	auto* browseButton = Gtk::make_managed<Gtk::Button>();
+	browseButton->set_icon_name("folder-open-symbolic");
+	browseButton->add_css_class("flat");
+	browseButton->set_tooltip_text("Choose default folder");
+
+	browseButton->signal_clicked().connect([this]() {
+		showSelectFolderDialog();
+	});
+
+	folderInputRow->append(*outputDirectoryEntry);
+	folderInputRow->append(*browseButton);
+
+	folderRow->append(*folderLabel);
+	folderRow->append(*folderHint);
+	folderRow->append(*folderInputRow);
+
+	folderCard->append(*folderRow);
+
+	storageSection->append(*storageTitle);
+	storageSection->append(*folderCard);
+	pageContent->append(*storageSection);
+
+	auto* scrolled = Gtk::make_managed<Gtk::ScrolledWindow>();
+	scrolled->set_child(*pageContent);
+	scrolled->set_expand(true);
+
+	return scrolled;
 }
 
-void MainWindow::showAddDialog() {
+void MainWindow::showSelectFolderDialog() {
+	auto dialog = Gtk::FileDialog::create();
+	dialog->set_title("Select a folder to store AppImages");
+
+	dialog->select_folder(*this, [this, dialog](const Glib::RefPtr<Gio::AsyncResult>& result) {
+		try {
+			auto folder = dialog->select_folder_finish(result);
+
+			if (!folder) {
+				return;
+			}
+
+			std::string path = folder->get_path();
+
+			outputDirectoryEntry->set_text(path);
+
+		} catch (const Gtk::DialogError& err) {
+			// TODO: User clicked Cancel or closed the window
+		} catch (const Glib::Error& err) {
+			// TODO: Handle Glib error
+		}
+	});
+}
+
+void MainWindow::showAddNewAppImageDialog() {
 	auto dialog = Gtk::FileDialog::create();
 	dialog->set_title("Select an AppImage file to add");
 
