@@ -4,10 +4,28 @@
 #include "utils.hpp"
 
 #include <algorithm>
+#include <appimage/appimage.h>
+#include <cstdlib>
 #include <filesystem>
 #include <utility>
 
 extern FileManagement fileManager;
+
+static std::string searchIcon(const std::filesystem::path& app) {
+	char* buf = nullptr;
+	unsigned long size = 0;
+
+	bool result = appimage_read_file_into_buffer_following_symlinks(app.c_str(), ".DirIcon", &buf, &size);
+
+	if (!result) {
+		return "";
+	}
+
+	std::string icon(buf, size);
+	std::free(buf);
+
+	return icon;
+}
 
 std::vector<AppImageMetadata> discoverInstalledApps(std::filesystem::path storagePath) {
 	std::vector<AppImageMetadata> installedApps;
@@ -38,10 +56,13 @@ std::vector<AppImageMetadata> discoverInstalledApps(std::filesystem::path storag
 
 			if (!appBinaryPath.empty()) {
 				AppImageMetadata app;
+
 				app.name = std::move(appName);
 				app.hasConfigFolder = fileManager.checkAppSandboxFolderExists(appBinaryPath, "config").ok;
 				app.hasHomeFolder = fileManager.checkAppSandboxFolderExists(appBinaryPath, "home").ok;
 				app.path = std::move(appBinaryPath);
+
+				app.icon = searchIcon(app.path);
 
 				installedApps.push_back(std::move(app));
 			}

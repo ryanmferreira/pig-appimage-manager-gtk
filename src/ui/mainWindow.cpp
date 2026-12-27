@@ -341,8 +341,13 @@ void MainWindow::createAppListItem(const AppImageMetadata& app) {
 	appNameBox->set_spacing(12);
 
 	auto* appIcon = Gtk::make_managed<Gtk::Image>();
-	appIcon->set_from_icon_name("application-x-executable-symbolic");
 	appIcon->set_pixel_size(32);
+	appIcon->set_from_icon_name("application-x-executable-symbolic");
+
+	if (!app.icon.empty()) {
+		auto bytes = Glib::Bytes::create(app.icon.data(), app.icon.size());
+		appIcon->set(Gdk::Texture::create_from_bytes(bytes));
+	}
 
 	auto* appNameLabel = Gtk::make_managed<Gtk::Label>(app.name);
 	appNameLabel->add_css_class("heading");
