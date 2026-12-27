@@ -27,7 +27,9 @@ find_package(tomlplusplus REQUIRED)
 
 pkg_check_modules(GTKMM REQUIRED IMPORTED_TARGET gtkmm-4.0)
 
-target_link_libraries(pig PRIVATE PkgConfig::GTKMM tomlplusplus::tomlplusplus)
+pkg_check_modules(LIBAPPIMAGE REQUIRED IMPORTED_TARGET libappimage)
+
+target_link_libraries(pig PRIVATE PkgConfig::GTKMM tomlplusplus::tomlplusplus PkgConfig::LIBAPPIMAGE)
 
 target_compile_options(pig PRIVATE
     -Wall

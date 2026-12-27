@@ -102,8 +102,10 @@ MainWindow::MainWindow() {
         box-shadow: none;
     }
 
-    .sidebar-card {
-        background-color: @sidebar_bg_color;
+    .sidebar-card,
+    .folder-card {
+		background-color: mix(@theme_bg_color, white, 0.0555);
+		color: @theme_text_color;
         border-radius: 12px;
     }
 
@@ -180,7 +182,9 @@ MainWindow::MainWindow() {
 	settingsNavRow->set_name("settings");
 
 	navigationList.signal_row_selected().connect([this](Gtk::ListBoxRow* row) {
-		stack.set_visible_child(row->get_name());
+		if (row) {
+			stack.set_visible_child(row->get_name());
+		}
 	});
 
 	navigationList.select_row(*appsNavRow);
@@ -316,7 +320,7 @@ void MainWindow::createAppListItem(const AppImageMetadata& app) {
 	*/
 
 	auto* appRow = Gtk::make_managed<Gtk::ListBoxRow>();
-	appRow->set_name(app.appName);
+	appRow->set_name(app.name);
 
 	auto* rowBox = Gtk::make_managed<Gtk::Box>();
 	rowBox->set_orientation(Gtk::Orientation::HORIZONTAL);
@@ -340,12 +344,12 @@ void MainWindow::createAppListItem(const AppImageMetadata& app) {
 	appIcon->set_from_icon_name("application-x-executable-symbolic");
 	appIcon->set_pixel_size(32);
 
-	auto* appNameLabel = Gtk::make_managed<Gtk::Label>(app.appName);
+	auto* appNameLabel = Gtk::make_managed<Gtk::Label>(app.name);
 	appNameLabel->add_css_class("heading");
 	appNameLabel->set_xalign(0);
 	appNameLabel->set_ellipsize(Pango::EllipsizeMode::END);
 
-	auto* appPathLabel = Gtk::make_managed<Gtk::Label>(app.appPath.string());
+	auto* appPathLabel = Gtk::make_managed<Gtk::Label>(app.path.string());
 
 	appPathLabel->set_ellipsize(Pango::EllipsizeMode::START);
 	appPathLabel->set_xalign(0);
@@ -355,10 +359,10 @@ void MainWindow::createAppListItem(const AppImageMetadata& app) {
 	auto* launchButton = Gtk::make_managed<Gtk::Button>();
 	launchButton->set_icon_name("media-playback-start-symbolic");
 	launchButton->add_css_class("flat");
-	launchButton->set_tooltip_text("Launch " + app.appName);
+	launchButton->set_tooltip_text("Launch " + app.name);
 
 	launchButton->signal_clicked().connect([this, app]() {
-		std::filesystem::path filePath = app.appPath;
+		std::filesystem::path filePath = app.path;
 		FileResult result = fileManager.launchApp(filePath);
 
 		if (!result.ok) {
@@ -370,7 +374,7 @@ void MainWindow::createAppListItem(const AppImageMetadata& app) {
 	auto* moreButton = Gtk::make_managed<Gtk::MenuButton>();
 	moreButton->set_icon_name("view-more-symbolic");
 	moreButton->add_css_class("flat");
-	moreButton->set_tooltip_text("More options for " + app.appName);
+	moreButton->set_tooltip_text("More options for " + app.name);
 
 	// Create a popover menu for the "more" button
 	auto* appActionsPopover = Gtk::make_managed<Gtk::Popover>();
@@ -393,25 +397,25 @@ void MainWindow::createAppListItem(const AppImageMetadata& app) {
 	createConfigButton->set_child(app.hasConfigFolder ? *createIconButtonBox("user-trash-symbolic", "Delete .config folder") : *createIconButtonBox("settings-symbolic", "Create .config folder"));
 
 	purgeAppButton->signal_clicked().connect([this, appActionsPopover, app]() {
-		std::filesystem::path filePath = app.appPath;
+		std::filesystem::path filePath = app.path;
 		appActionsPopover->popdown();
 		confirmUninstall(filePath);
 	});
 
 	createHomeButton->signal_clicked().connect([this, appActionsPopover, app]() {
-		std::filesystem::path filePath = app.appPath;
+		std::filesystem::path filePath = app.path;
 		appActionsPopover->popdown();
 		toggleSandboxFolder(filePath, "home");
 	});
 
 	createConfigButton->signal_clicked().connect([this, appActionsPopover, app]() {
-		std::filesystem::path filePath = app.appPath;
+		std::filesystem::path filePath = app.path;
 		appActionsPopover->popdown();
 		toggleSandboxFolder(filePath, "config");
 	});
 
 	openInFolderButton->signal_clicked().connect([appActionsPopover, app]() {
-		std::filesystem::path filePath = app.appPath;
+		std::filesystem::path filePath = app.path;
 		appActionsPopover->popdown();
 		fileManager.openAppFolder(filePath);
 	});
@@ -443,7 +447,7 @@ void MainWindow::createAppListItem(const AppImageMetadata& app) {
 	appDetailsBox->append(*appNameBox);
 	appDetailsBox->append(*appPathLabel);
 
-	appDetailsBox->set_tooltip_text(app.appPath.string());
+	appDetailsBox->set_tooltip_text(app.path.string());
 
 	rowBox->append(*appDetailsBox);
 	rowBox->append(*rowActionsBox);
@@ -464,12 +468,12 @@ Gtk::Widget* MainWindow::createSettingsPage() {
 
 	auto* storageSection = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 6);
 
-	auto* storageTitle = Gtk::make_managed<Gtk::Label>("Storage");
-	storageTitle->add_css_class("title-4");
-	storageTitle->set_xalign(0);
+	// auto* storageTitle = Gtk::make_managed<Gtk::Label>("Storage");
+	// storageTitle->add_css_class("title-4");
+	// storageTitle->set_xalign(0);
 
 	auto* folderCard = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL);
-	folderCard->add_css_class("card");
+	folderCard->add_css_class("folder-card");
 
 	auto* folderRow = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 4);
 	folderRow->set_margin_top(16);
@@ -481,7 +485,7 @@ Gtk::Widget* MainWindow::createSettingsPage() {
 	folderLabel->add_css_class("heading");
 	folderLabel->set_xalign(0);
 
-	auto* folderHint = Gtk::make_managed<Gtk::Label>("Path where newly added AppImages will be copied.");
+	auto* folderHint = Gtk::make_managed<Gtk::Label>("Path where newly added AppImages will be copied. Changing this folder does not move existing files (at least not yet).");
 	folderHint->add_css_class("dim-label");
 	folderHint->add_css_class("caption");
 	folderHint->set_xalign(0);
@@ -494,7 +498,7 @@ Gtk::Widget* MainWindow::createSettingsPage() {
 	outputDirectoryEntry = Gtk::make_managed<Gtk::Entry>();
 	outputDirectoryEntry->set_text(fileManager.getOutputDirectoryPath().string());
 	outputDirectoryEntry->set_placeholder_text(fileManager.getOutputDirectoryPath().string());
-	outputDirectoryEntry->set_tooltip_text("Full path to the folder used to store AppImages. Choose where imported AppImages are stored. Changing this folder does not move existing files.");
+	outputDirectoryEntry->set_tooltip_text("Full path to the folder used to store AppImages. Choose where imported AppImages are stored.");
 	outputDirectoryEntry->set_hexpand(true);
 
 	outputDirectoryEntry->signal_changed().connect([this]() {
@@ -520,7 +524,7 @@ Gtk::Widget* MainWindow::createSettingsPage() {
 
 	folderCard->append(*folderRow);
 
-	storageSection->append(*storageTitle);
+	// storageSection->append(*storageTitle);
 	storageSection->append(*folderCard);
 	pageContent->append(*storageSection);
 

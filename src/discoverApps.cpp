@@ -7,8 +7,6 @@
 #include <filesystem>
 #include <utility>
 
-using namespace Console;
-
 extern FileManagement fileManager;
 
 std::vector<AppImageMetadata> discoverInstalledApps(std::filesystem::path storagePath) {
@@ -17,7 +15,7 @@ std::vector<AppImageMetadata> discoverInstalledApps(std::filesystem::path storag
 	Console::printInfo("Scanning " + storagePath.string() + " folder...");
 
 	if (!std::filesystem::exists(storagePath)) {
-		printError("No default folder detected. Aborting program");
+		Console::printError("No default folder detected. Aborting program");
 
 		return installedApps;
 	}
@@ -40,10 +38,10 @@ std::vector<AppImageMetadata> discoverInstalledApps(std::filesystem::path storag
 
 			if (!appBinaryPath.empty()) {
 				AppImageMetadata app;
-				app.appName = std::move(appName);
+				app.name = std::move(appName);
 				app.hasConfigFolder = fileManager.checkAppSandboxFolderExists(appBinaryPath, "config").ok;
 				app.hasHomeFolder = fileManager.checkAppSandboxFolderExists(appBinaryPath, "home").ok;
-				app.appPath = std::move(appBinaryPath);
+				app.path = std::move(appBinaryPath);
 
 				installedApps.push_back(std::move(app));
 			}
@@ -51,7 +49,7 @@ std::vector<AppImageMetadata> discoverInstalledApps(std::filesystem::path storag
 	}
 
 	std::sort(installedApps.begin(), installedApps.end(), [](const AppImageMetadata& a, const AppImageMetadata& b) {
-		return Utils::toLower(a.appName) < Utils::toLower(b.appName);
+		return Utils::toLower(a.name) < Utils::toLower(b.name);
 	});
 
 	return installedApps;
@@ -68,6 +66,6 @@ void listInstalledApps() {
 	}
 
 	for (const AppImageMetadata& app : installedApps) {
-		Console::println(" - " + app.appName + " (" + app.appPath.string() + ")");
+		Console::println(" - " + app.name + " (" + app.path.string() + ")");
 	}
 }
