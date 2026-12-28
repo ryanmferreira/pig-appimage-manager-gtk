@@ -13,5 +13,5 @@ struct AppImageMetadata {
 	bool hasConfigFolder = false;
 };
 
-std::vector<AppImageMetadata> discoverInstalledApps(std::filesystem::path storagePath);
-void listInstalledApps();
+std::vector<AppImageMetadata> discoverInstalledAppImages(std::filesystem::path storagePath);
+void listInstalledAppImages();

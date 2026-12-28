@@ -56,6 +56,36 @@ Gtk::Separator* createHorizontalSeparator() {
 
 	return separator;
 }
+
+Gtk::Widget* createEmptyState() {
+	auto* emptyBox = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 8);
+	emptyBox->set_halign(Gtk::Align::CENTER);
+	emptyBox->set_valign(Gtk::Align::CENTER);
+	emptyBox->set_margin_top(32);
+	emptyBox->set_margin_bottom(32);
+	emptyBox->set_margin_start(24);
+	emptyBox->set_margin_end(24);
+
+	auto* emptyIcon = Gtk::make_managed<Gtk::Image>();
+	emptyIcon->set_from_icon_name("folder-open-symbolic");
+	emptyIcon->set_pixel_size(40);
+	emptyIcon->add_css_class("dim-label");
+
+	auto* emptyTitle = Gtk::make_managed<Gtk::Label>("No AppImages found");
+	emptyTitle->add_css_class("heading");
+
+	auto* emptyHint = Gtk::make_managed<Gtk::Label>("Add an AppImage, or try a different search.");
+	emptyHint->add_css_class("dim-label");
+	emptyHint->add_css_class("caption");
+	emptyHint->set_justify(Gtk::Justification::CENTER);
+	emptyHint->set_wrap(true);
+
+	emptyBox->append(*emptyIcon);
+	emptyBox->append(*emptyTitle);
+	emptyBox->append(*emptyHint);
+
+	return emptyBox;
+}
 } // namespace
 
 int MainWindow::launchMainWindow(int argc, char* argv[]) {
@@ -104,7 +134,7 @@ MainWindow::MainWindow() {
 
     .sidebar-card,
     .folder-card {
-		background-color: mix(@theme_bg_color, white, 0.0555);
+		background-color: mix(@theme_bg_color, white, 0.055);
 		color: @theme_text_color;
         border-radius: 12px;
     }
@@ -118,6 +148,19 @@ MainWindow::MainWindow() {
 
     .app-list {
         background-color: @theme_base_color;
+    }
+
+    .app-icon-frame {
+        padding: 5px;
+        border-radius: 8px;
+        /* border: 1px solid alpha(@theme_text_color, 0.15); */
+        background-color: mix(@theme_bg_color, white, 0.055)
+    }
+
+    .portable-badge {
+        padding: 1px 6px;
+        border-radius: 6px;
+        background-color: mix(@theme_bg_color, white, 0.055)
     }
 	)");
 
@@ -172,7 +215,7 @@ MainWindow::MainWindow() {
 	sidebarBox->set_margin(16);
 	sidebarBox->set_margin_end(0);
 
-	auto* appsNavRow = createNavigationRow("application-x-executable-symbolic", "Applications");
+	auto* appsNavRow = createNavigationRow("application-x-executable-symbolic", "AppImages");
 	auto* settingsNavRow = createNavigationRow("preferences-system-symbolic", "Settings");
 
 	navigationList.append(*appsNavRow);
@@ -222,7 +265,7 @@ Gtk::Widget* MainWindow::createApplicationsPage() {
 	toolbarBox->set_valign(Gtk::Align::CENTER);
 
 	auto* addButton = Gtk::make_managed<Gtk::Button>();
-	addButton->set_icon_name("list-add-symbolic");
+	addButton->set_child(*createIconButtonBox("list-add-symbolic", "Add AppImage"));
 	addButton->add_css_class("suggested-action");
 	addButton->set_tooltip_text("Add an AppImage file to the default folder");
 	addButton->set_halign(Gtk::Align::START);
@@ -251,15 +294,15 @@ Gtk::Widget* MainWindow::createApplicationsPage() {
 	appCountLabel->add_css_class("caption");
 	appCountLabel->set_xalign(0);
 
-	auto* applicationsTitleLabel = Gtk::make_managed<Gtk::Label>("Applications");
+	auto* applicationsTitleLabel = Gtk::make_managed<Gtk::Label>("AppImages");
 	applicationsTitleLabel->add_css_class("title-1");
 	applicationsTitleLabel->set_xalign(0);
 
 	auto* appSearchInput = Gtk::make_managed<Gtk::SearchEntry>();
-	appSearchInput->set_placeholder_text("Search applications...");
+	appSearchInput->set_placeholder_text("Search AppImages...");
 	appSearchInput->set_size_request(320, -1);
 	appSearchInput->set_hexpand(true);
-	appSearchInput->set_tooltip_text("Search installed applications");
+	appSearchInput->set_tooltip_text("Search installed AppImages");
 
 	appListBox->set_filter_func([appSearchInput](Gtk::ListBoxRow* row) {
 		const std::string query = Utils::toLower(appSearchInput->get_text());
@@ -278,10 +321,11 @@ Gtk::Widget* MainWindow::createApplicationsPage() {
 
 	auto* appListScroll = Gtk::make_managed<Gtk::ScrolledWindow>();
 	appListScroll->set_child(*appListBox);
+	appListScroll->set_policy(Gtk::PolicyType::NEVER, Gtk::PolicyType::AUTOMATIC);
 	appListScroll->add_css_class("app-card");
 	appListScroll->set_expand(true);
 
-	auto* applicationsHeaderBox = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 12);
+	auto* applicationsHeaderBox = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 2);
 	applicationsHeaderBox->set_hexpand(true);
 	applicationsHeaderBox->append(*applicationsTitleLabel);
 	applicationsHeaderBox->append(*appCountLabel);
@@ -297,37 +341,34 @@ Gtk::Widget* MainWindow::createApplicationsPage() {
 
 void MainWindow::reloadAppList() {
 	appListBox->remove_all();
+	appListBox->set_placeholder(*createEmptyState());
 
-	std::vector<AppImageMetadata> installedApps = discoverInstalledApps(fileManager.getOutputDirectoryPath());
+	std::vector<AppImageMetadata> installedAppImages = discoverInstalledAppImages(fileManager.getOutputDirectoryPath());
 
-	std::string text = std::to_string(installedApps.size()) + " apps installed";
+	std::string text = std::to_string(installedAppImages.size()) + (installedAppImages.size() == 1 ? " AppImage installed" : " AppImages installed");
 
 	appCountLabel->set_text(text);
 	appCountLabel->add_css_class("dim-label");
 	appCountLabel->set_halign(Gtk::Align::START);
 
-	for (const AppImageMetadata& app : installedApps) {
+	for (const AppImageMetadata& app : installedAppImages) {
 		createAppListItem(app);
 	}
 }
 
 void MainWindow::createAppListItem(const AppImageMetadata& app) {
-	/* Expected layout:
-	  +--------------------------+
-	  | [icon] App Name                                 < :  |
-	  | /path/to/app                                         |
-	  +--------------------------+
-	*/
-
 	auto* appRow = Gtk::make_managed<Gtk::ListBoxRow>();
 	appRow->set_name(app.name);
 
 	auto* rowBox = Gtk::make_managed<Gtk::Box>();
 	rowBox->set_orientation(Gtk::Orientation::HORIZONTAL);
 	rowBox->set_spacing(12);
-	rowBox->set_margin(16);
+	rowBox->set_margin_top(10);
+	rowBox->set_margin_bottom(10);
+	rowBox->set_margin_start(16);
+	rowBox->set_margin_end(16);
 
-	// Create a vertical box to hold the app and path labels
+	// Create a vertical box to hold the app name and path
 	auto* appDetailsBox = Gtk::make_managed<Gtk::Box>();
 	appDetailsBox->set_hexpand(true);
 	appDetailsBox->set_orientation(Gtk::Orientation::VERTICAL);
@@ -335,13 +376,16 @@ void MainWindow::createAppListItem(const AppImageMetadata& app) {
 	appDetailsBox->set_valign(Gtk::Align::CENTER);
 	appDetailsBox->set_spacing(2);
 
-	// Create a horizontal box to hold the icon and app name
-	auto* appNameBox = Gtk::make_managed<Gtk::Box>();
-	appNameBox->set_orientation(Gtk::Orientation::HORIZONTAL);
-	appNameBox->set_spacing(12);
+	// App icon inside a frame
+	auto* appIconFrame = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL);
+	appIconFrame->add_css_class("app-icon-frame");
+	appIconFrame->set_halign(Gtk::Align::CENTER);
+	appIconFrame->set_valign(Gtk::Align::CENTER);
 
 	auto* appIcon = Gtk::make_managed<Gtk::Image>();
 	appIcon->set_pixel_size(32);
+	appIcon->set_halign(Gtk::Align::CENTER);
+	appIcon->set_valign(Gtk::Align::CENTER);
 	appIcon->set_from_icon_name("application-x-executable-symbolic");
 
 	if (!app.icon.empty()) {
@@ -349,10 +393,36 @@ void MainWindow::createAppListItem(const AppImageMetadata& app) {
 		appIcon->set(Gdk::Texture::create_from_bytes(bytes));
 	}
 
+	appIconFrame->append(*appIcon);
+
 	auto* appNameLabel = Gtk::make_managed<Gtk::Label>(app.name);
 	appNameLabel->add_css_class("heading");
 	appNameLabel->set_xalign(0);
+	appNameLabel->set_hexpand(true);
 	appNameLabel->set_ellipsize(Pango::EllipsizeMode::END);
+
+	auto* portableBadgesBox = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL, 4);
+	portableBadgesBox->set_valign(Gtk::Align::CENTER);
+
+	if (app.hasHomeFolder) {
+		auto* homeBadge = Gtk::make_managed<Gtk::Label>(".home");
+		homeBadge->add_css_class("caption");
+		homeBadge->add_css_class("portable-badge");
+		homeBadge->set_tooltip_text("Portable .home folder active");
+		portableBadgesBox->append(*homeBadge);
+	}
+
+	if (app.hasConfigFolder) {
+		auto* configBadge = Gtk::make_managed<Gtk::Label>(".config");
+		configBadge->add_css_class("caption");
+		configBadge->add_css_class("portable-badge");
+		configBadge->set_tooltip_text("Portable .config folder active");
+		portableBadgesBox->append(*configBadge);
+	}
+
+	auto* appNameRow = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL, 8);
+	appNameRow->append(*appNameLabel);
+	appNameRow->append(*portableBadgesBox);
 
 	auto* appPathLabel = Gtk::make_managed<Gtk::Label>(app.path.string());
 
@@ -366,8 +436,7 @@ void MainWindow::createAppListItem(const AppImageMetadata& app) {
 	launchButton->add_css_class("flat");
 	launchButton->set_tooltip_text("Launch " + app.name);
 
-	launchButton->signal_clicked().connect([this, app]() {
-		std::filesystem::path filePath = app.path;
+	launchButton->signal_clicked().connect([this, filePath = app.path]() {
 		FileResult result = fileManager.launchApp(filePath);
 
 		if (!result.ok) {
@@ -378,6 +447,7 @@ void MainWindow::createAppListItem(const AppImageMetadata& app) {
 	// Create a "more" button with a popover menu for additional actions
 	auto* moreButton = Gtk::make_managed<Gtk::MenuButton>();
 	moreButton->set_icon_name("view-more-symbolic");
+	moreButton->set_has_frame(false);
 	moreButton->add_css_class("flat");
 	moreButton->set_tooltip_text("More options for " + app.name);
 
@@ -396,31 +466,39 @@ void MainWindow::createAppListItem(const AppImageMetadata& app) {
 	openInFolderButton->set_child(*createIconButtonBox("folder-open-symbolic", "Open in file manager"));
 
 	auto* createHomeButton = createMenuItemButton();
-	createHomeButton->set_child(app.hasHomeFolder ? *createIconButtonBox("user-trash-symbolic", "Delete .home folder") : *createIconButtonBox("user-home-symbolic", "Create .home folder"));
-
 	auto* createConfigButton = createMenuItemButton();
-	createConfigButton->set_child(app.hasConfigFolder ? *createIconButtonBox("user-trash-symbolic", "Delete .config folder") : *createIconButtonBox("settings-symbolic", "Create .config folder"));
 
-	purgeAppButton->signal_clicked().connect([this, appActionsPopover, app]() {
-		std::filesystem::path filePath = app.path;
+	if (app.hasHomeFolder) {
+		createHomeButton->set_child(*createIconButtonBox("user-trash-symbolic", "Delete .home folder"));
+		createHomeButton->add_css_class("destructive-action");
+	} else {
+		createHomeButton->set_child(*createIconButtonBox("user-home-symbolic", "Create .home folder"));
+	}
+
+	if (app.hasConfigFolder) {
+		createConfigButton->set_child(*createIconButtonBox("user-trash-symbolic", "Delete .config folder"));
+		createConfigButton->add_css_class("destructive-action");
+	} else {
+		createConfigButton->set_child(*createIconButtonBox("settings-symbolic", "Create .config folder"));
+	}
+
+	// Connect button signals to their respective actions
+	purgeAppButton->signal_clicked().connect([this, appActionsPopover, filePath = app.path]() {
 		appActionsPopover->popdown();
 		confirmUninstall(filePath);
 	});
 
-	createHomeButton->signal_clicked().connect([this, appActionsPopover, app]() {
-		std::filesystem::path filePath = app.path;
+	createHomeButton->signal_clicked().connect([this, appActionsPopover, filePath = app.path]() {
 		appActionsPopover->popdown();
 		toggleSandboxFolder(filePath, "home");
 	});
 
-	createConfigButton->signal_clicked().connect([this, appActionsPopover, app]() {
-		std::filesystem::path filePath = app.path;
+	createConfigButton->signal_clicked().connect([this, appActionsPopover, filePath = app.path]() {
 		appActionsPopover->popdown();
 		toggleSandboxFolder(filePath, "config");
 	});
 
-	openInFolderButton->signal_clicked().connect([appActionsPopover, app]() {
-		std::filesystem::path filePath = app.path;
+	openInFolderButton->signal_clicked().connect([appActionsPopover, filePath = app.path]() {
 		appActionsPopover->popdown();
 		fileManager.openAppFolder(filePath);
 	});
@@ -445,15 +523,13 @@ void MainWindow::createAppListItem(const AppImageMetadata& app) {
 	rowActionsBox->append(*launchButton);
 	rowActionsBox->append(*moreButton);
 
-	// Add widgets to the row
-	appNameBox->append(*appIcon);
-	appNameBox->append(*appNameLabel);
-
-	appDetailsBox->append(*appNameBox);
+	// Add widgets to the row: icon, name/path box, actions
+	appDetailsBox->append(*appNameRow);
 	appDetailsBox->append(*appPathLabel);
 
 	appDetailsBox->set_tooltip_text(app.path.string());
 
+	rowBox->append(*appIconFrame);
 	rowBox->append(*appDetailsBox);
 	rowBox->append(*rowActionsBox);
 
@@ -511,9 +587,22 @@ Gtk::Widget* MainWindow::createSettingsPage() {
 		reloadAppList();
 	});
 
+	auto* openFolderButton = Gtk::make_managed<Gtk::Button>();
+	openFolderButton->set_child(*createIconButtonBox("folder-symbolic", "Open folder"));
+	openFolderButton->set_valign(Gtk::Align::CENTER);
+	openFolderButton->set_tooltip_text("Open default folder in file manager");
+
+	openFolderButton->signal_clicked().connect([this]() {
+		FileResult result = fileManager.openFolder(fileManager.getOutputDirectoryPath());
+
+		if (!result.ok) {
+			showMessage(result.message);
+		}
+	});
+
 	auto* browseButton = Gtk::make_managed<Gtk::Button>();
-	browseButton->set_icon_name("folder-open-symbolic");
-	browseButton->add_css_class("flat");
+	browseButton->set_child(*createIconButtonBox("folder-open-symbolic", "Choose folder..."));
+	browseButton->set_valign(Gtk::Align::CENTER);
 	browseButton->set_tooltip_text("Choose default folder");
 
 	browseButton->signal_clicked().connect([this]() {
@@ -521,6 +610,7 @@ Gtk::Widget* MainWindow::createSettingsPage() {
 	});
 
 	folderInputRow->append(*outputDirectoryEntry);
+	folderInputRow->append(*openFolderButton);
 	folderInputRow->append(*browseButton);
 
 	folderRow->append(*folderLabel);
@@ -655,8 +745,6 @@ void MainWindow::showAboutDialog() {
 	aboutDialog->set_website("https://github.com/ryanmferreira/pig-appimage-manager-cpp");
 	aboutDialog->set_website_label("GitHub");
 	aboutDialog->set_license_type(Gtk::License::LGPL_3_0);
-
-	aboutDialog->signal_close_request().connect([aboutDialog]() { delete aboutDialog; return true; }, false);
 
 	aboutDialog->present();
 }

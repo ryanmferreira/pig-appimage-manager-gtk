@@ -1,7 +1,7 @@
 #include "arguments.hpp"
 
-#include "fileManagement.hpp"
 #include "discoverApps.hpp"
+#include "fileManagement.hpp"
 #include "utils.hpp"
 
 #include <filesystem>
@@ -53,7 +53,7 @@ void validateArguments(int argc, char* argv[]) {
 		handleHelp();
 		return;
 	} else if (command == "show") {
-		listInstalledApps();
+		listInstalledAppImages();
 		return;
 	} else if (command == "version" || command == "--version" || command == "-v") {
 		handleVersion();

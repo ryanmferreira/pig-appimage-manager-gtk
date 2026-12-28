@@ -41,6 +41,7 @@ class FileManagement {
 	FileResult launchApp(const std::filesystem::path& filePath);
 
 	FileResult openAppFolder(const std::filesystem::path& filePath);
+	FileResult openFolder(const std::filesystem::path& folderPath);
 
 	FileResult deleteFileOrFolder(const std::filesystem::path& filePath);
 	FileResult purgeApp(const std::filesystem::path& filePath);

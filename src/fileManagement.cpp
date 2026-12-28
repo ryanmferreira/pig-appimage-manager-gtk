@@ -398,3 +398,30 @@ FileResult FileManagement::openAppFolder(const std::filesystem::path& filePath) 
 
 	return {};
 }
+
+FileResult FileManagement::openFolder(const std::filesystem::path& folderPath) {
+	std::string message;
+
+	try {
+		if (std::filesystem::exists(folderPath) && std::filesystem::is_directory(folderPath)) {
+			Gio::Subprocess::create({"xdg-open", folderPath.string()});
+
+			message = "Opening folder " + folderPath.string() + "...";
+			Console::printSuccess(message);
+
+			return {true, LogLevel::Success, std::move(message)};
+		} else {
+			message = "Folder " + folderPath.string() + " does not exist.";
+			Console::printWarning(message);
+
+			return {false, LogLevel::Warning, std::move(message)};
+		}
+	} catch (const Glib::Error& error) {
+		message = error.what();
+		Console::printError(message);
+
+		return {false, LogLevel::Error, std::move(message)};
+	}
+
+	return {};
+}
