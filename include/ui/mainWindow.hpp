@@ -25,6 +25,10 @@ class MainWindow : public Gtk::Window {
 
 	Gtk::Entry* outputDirectoryEntry = nullptr;
 
+	Gtk::Box* toastBox = nullptr;
+	Gtk::Label* toastLabel = nullptr;
+	sigc::connection toastTimeout;
+
 	static int launchMainWindow(int argc, char* argv[]);
 
 	void createAppListItem(const AppImageMetadata& app);
@@ -37,6 +41,8 @@ class MainWindow : public Gtk::Window {
 
 	void confirmUninstall(const std::filesystem::path& appPath);
 	void showMessage(const std::string& text);
+	void showToast(const std::string& text);
+	void showResult(const FileResult& result);
 
 	void toggleSandboxFolder(const std::filesystem::path& appPath, const std::string& folderName);
 };

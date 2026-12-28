@@ -34,12 +34,6 @@ std::filesystem::path FileManagement::getHomePath() {
 }
 
 std::filesystem::path FileManagement::getConfigFolderPath() {
-	const char* xdg = std::getenv("XDG_CONFIG_HOME");
-
-	if (xdg && *xdg) {
-		return std::filesystem::path(xdg);
-	}
-
 	std::filesystem::path home = getHomePath();
 
 	if (home.empty()) {
@@ -182,7 +176,7 @@ FileResult FileManagement::giveExecPermissions(const std::filesystem::path& file
 	return {};
 }
 
-FileResult FileManagement::launchApp(const std::filesystem::path& filePath) {
+FileResult FileManagement::launchAppImage(const std::filesystem::path& filePath) {
 	Console::printInfo("Attempting to launch " + filePath.filename().string() + "...");
 	std::string message;
 
@@ -201,7 +195,7 @@ FileResult FileManagement::launchApp(const std::filesystem::path& filePath) {
 			FileResult execResult = giveExecPermissions(filePath);
 
 			if (execResult.ok) {
-				return launchApp(filePath);
+				return launchAppImage(filePath);
 			}
 		}
 
@@ -371,7 +365,6 @@ FileResult FileManagement::purgeApp(const std::filesystem::path& filePath) {
 	return {};
 }
 
-// NEW: Show the folder containing the AppImage file in the default file manager
 FileResult FileManagement::openAppFolder(const std::filesystem::path& filePath) {
 	std::string message;
 
@@ -379,7 +372,7 @@ FileResult FileManagement::openAppFolder(const std::filesystem::path& filePath) 
 		if (std::filesystem::exists(filePath)) {
 			Gio::Subprocess::create({"xdg-open", filePath.parent_path().string()});
 
-			message = "Opening folder " + filePath.string() + "...";
+			message = "Opening folder " + filePath.filename().string() + "...";
 			Console::printSuccess(message);
 
 			return {true, LogLevel::Success, std::move(message)};

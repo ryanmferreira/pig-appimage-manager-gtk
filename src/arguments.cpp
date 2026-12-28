@@ -72,7 +72,7 @@ void validateArguments(int argc, char* argv[]) {
 		Console::println("\n> Adding file to apps folder...");
 		fileManager.copyFile(targetPath);
 	} else if (command == "open") {
-		fileManager.launchApp(targetPath);
+		fileManager.launchAppImage(targetPath);
 	} else if (command == "delete") {
 		fileManager.purgeApp(targetPath);
 	} else if (command == "home") {

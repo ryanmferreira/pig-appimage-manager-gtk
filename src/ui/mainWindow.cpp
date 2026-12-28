@@ -20,7 +20,7 @@ Gtk::Button* createMenuItemButton() {
 }
 
 Gtk::Box* createIconButtonBox(std::string iconName, std::string text) {
-	auto* box = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL, 6);
+	auto* box = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL, 12);
 
 	auto* icon = Gtk::make_managed<Gtk::Image>();
 	icon->set_from_icon_name(iconName);
@@ -58,13 +58,10 @@ Gtk::Separator* createHorizontalSeparator() {
 }
 
 Gtk::Widget* createEmptyState() {
-	auto* emptyBox = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 8);
+	auto* emptyBox = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 12);
 	emptyBox->set_halign(Gtk::Align::CENTER);
 	emptyBox->set_valign(Gtk::Align::CENTER);
-	emptyBox->set_margin_top(32);
-	emptyBox->set_margin_bottom(32);
-	emptyBox->set_margin_start(24);
-	emptyBox->set_margin_end(24);
+	emptyBox->set_margin(16);
 
 	auto* emptyIcon = Gtk::make_managed<Gtk::Image>();
 	emptyIcon->set_from_icon_name("folder-open-symbolic");
@@ -85,13 +82,6 @@ Gtk::Widget* createEmptyState() {
 	emptyBox->append(*emptyHint);
 
 	return emptyBox;
-}
-} // namespace
-
-int MainWindow::launchMainWindow(int argc, char* argv[]) {
-	auto app = Gtk::Application::create("com.ryanf.pig");
-
-	return app->make_window_and_run<MainWindow>(argc, argv);
 }
 
 // App identity (brand) at the top of the sidebar
@@ -115,6 +105,13 @@ Gtk::Box* createBrandBox() {
 	brandBox->append(*createHorizontalSeparator());
 
 	return brandBox;
+}
+} // namespace
+
+int MainWindow::launchMainWindow(int argc, char* argv[]) {
+	auto app = Gtk::Application::create("com.ryanf.pig");
+
+	return app->make_window_and_run<MainWindow>(argc, argv);
 }
 
 MainWindow::MainWindow() {
@@ -162,6 +159,14 @@ MainWindow::MainWindow() {
         border-radius: 6px;
         background-color: mix(@theme_bg_color, white, 0.055)
     }
+
+    .toast {
+        padding: 10px 16px;
+        border-radius: 10px;
+        background-color: mix(@theme_bg_color, white, 0.14);
+        color: @theme_text_color;
+        box-shadow: 0 2px 8px alpha(black, 0.35);
+    }
 	)");
 
 	Gtk::StyleProvider::add_provider_for_display(Gdk::Display::get_default(), css, GTK_STYLE_PROVIDER_PRIORITY_USER);
@@ -180,8 +185,8 @@ MainWindow::MainWindow() {
 	auto* menuPopover = Gtk::make_managed<Gtk::Popover>();
 	menuPopover->add_css_class("menu");
 
-	auto* menuPopoverBox = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 2);
-	menuPopoverBox->set_margin(8);
+	auto* menuPopoverBox = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 12);
+	menuPopoverBox->set_margin(16);
 
 	auto* aboutButton = Gtk::make_managed<Gtk::Button>("About");
 	aboutButton->add_css_class("flat");
@@ -204,8 +209,8 @@ MainWindow::MainWindow() {
 	navigationList.add_css_class("navigation-sidebar");
 	navigationList.set_selection_mode(Gtk::SelectionMode::SINGLE);
 	navigationList.set_size_request(192, -1);
-	navigationList.set_margin_start(8);
-	navigationList.set_margin_end(8);
+	navigationList.set_margin_start(16);
+	navigationList.set_margin_end(16);
 
 	stack.add(*createApplicationsPage(), "applications");
 	stack.add(*createSettingsPage(), "settings");
@@ -251,7 +256,22 @@ MainWindow::MainWindow() {
 	rootBox->set_expand(true);
 	rootBox->append(*bodyBox);
 
-	set_child(*rootBox);
+	toastLabel = Gtk::make_managed<Gtk::Label>();
+
+	toastBox = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL);
+	toastBox->add_css_class("toast");
+	toastBox->set_halign(Gtk::Align::CENTER);
+	toastBox->set_valign(Gtk::Align::END);
+	toastBox->set_margin_bottom(16);
+	toastBox->set_can_target(false);
+	toastBox->set_visible(false);
+	toastBox->append(*toastLabel);
+
+	auto* overlay = Gtk::make_managed<Gtk::Overlay>();
+	overlay->set_child(*rootBox);
+	overlay->add_overlay(*toastBox);
+
+	set_child(*overlay);
 }
 
 Gtk::Widget* MainWindow::createApplicationsPage() {
@@ -363,10 +383,7 @@ void MainWindow::createAppListItem(const AppImageMetadata& app) {
 	auto* rowBox = Gtk::make_managed<Gtk::Box>();
 	rowBox->set_orientation(Gtk::Orientation::HORIZONTAL);
 	rowBox->set_spacing(12);
-	rowBox->set_margin_top(10);
-	rowBox->set_margin_bottom(10);
-	rowBox->set_margin_start(16);
-	rowBox->set_margin_end(16);
+	rowBox->set_margin(16);
 
 	// Create a vertical box to hold the app name and path
 	auto* appDetailsBox = Gtk::make_managed<Gtk::Box>();
@@ -420,7 +437,7 @@ void MainWindow::createAppListItem(const AppImageMetadata& app) {
 		portableBadgesBox->append(*configBadge);
 	}
 
-	auto* appNameRow = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL, 8);
+	auto* appNameRow = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL, 12);
 	appNameRow->append(*appNameLabel);
 	appNameRow->append(*portableBadgesBox);
 
@@ -437,11 +454,13 @@ void MainWindow::createAppListItem(const AppImageMetadata& app) {
 	launchButton->set_tooltip_text("Launch " + app.name);
 
 	launchButton->signal_clicked().connect([this, filePath = app.path]() {
-		FileResult result = fileManager.launchApp(filePath);
+		FileResult result = fileManager.launchAppImage(filePath);
 
 		if (!result.ok) {
 			showMessage(result.message);
 		}
+
+		showResult(result);
 	});
 
 	// Create a "more" button with a popover menu for additional actions
@@ -455,8 +474,8 @@ void MainWindow::createAppListItem(const AppImageMetadata& app) {
 	auto* appActionsPopover = Gtk::make_managed<Gtk::Popover>();
 	appActionsPopover->add_css_class("menu");
 
-	auto* appActionMenuLayout = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 2);
-	appActionMenuLayout->set_margin(8);
+	auto* appActionMenuLayout = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 12);
+	appActionMenuLayout->set_margin(16);
 
 	auto* purgeAppButton = createMenuItemButton();
 	purgeAppButton->set_child(*createIconButtonBox("edit-delete-symbolic", "Purge app"));
@@ -485,22 +504,26 @@ void MainWindow::createAppListItem(const AppImageMetadata& app) {
 	// Connect button signals to their respective actions
 	purgeAppButton->signal_clicked().connect([this, appActionsPopover, filePath = app.path]() {
 		appActionsPopover->popdown();
+		
 		confirmUninstall(filePath);
 	});
 
 	createHomeButton->signal_clicked().connect([this, appActionsPopover, filePath = app.path]() {
 		appActionsPopover->popdown();
+		
 		toggleSandboxFolder(filePath, "home");
 	});
 
 	createConfigButton->signal_clicked().connect([this, appActionsPopover, filePath = app.path]() {
 		appActionsPopover->popdown();
+		
 		toggleSandboxFolder(filePath, "config");
 	});
 
-	openInFolderButton->signal_clicked().connect([appActionsPopover, filePath = app.path]() {
+	openInFolderButton->signal_clicked().connect([this, appActionsPopover, filePath = app.path]() {
 		appActionsPopover->popdown();
-		fileManager.openAppFolder(filePath);
+		
+		showResult(fileManager.openAppFolder(filePath));
 	});
 
 	appActionMenuLayout->append(*purgeAppButton);
@@ -518,7 +541,7 @@ void MainWindow::createAppListItem(const AppImageMetadata& app) {
 	moreButton->set_popover(*appActionsPopover);
 
 	// Group the row actions so they stay vertically centered
-	auto* rowActionsBox = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL, 4);
+	auto* rowActionsBox = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL, 12);
 	rowActionsBox->set_valign(Gtk::Align::CENTER);
 	rowActionsBox->append(*launchButton);
 	rowActionsBox->append(*moreButton);
@@ -539,7 +562,7 @@ void MainWindow::createAppListItem(const AppImageMetadata& app) {
 }
 
 Gtk::Widget* MainWindow::createSettingsPage() {
-	auto* pageContent = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 24);
+	auto* pageContent = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 12);
 	pageContent->set_margin(16);
 
 	auto* title = Gtk::make_managed<Gtk::Label>("Settings");
@@ -547,7 +570,7 @@ Gtk::Widget* MainWindow::createSettingsPage() {
 	title->set_xalign(0);
 	pageContent->append(*title);
 
-	auto* storageSection = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 6);
+	auto* storageSection = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 12);
 
 	// auto* storageTitle = Gtk::make_managed<Gtk::Label>("Storage");
 	// storageTitle->add_css_class("title-4");
@@ -556,11 +579,8 @@ Gtk::Widget* MainWindow::createSettingsPage() {
 	auto* folderCard = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL);
 	folderCard->add_css_class("folder-card");
 
-	auto* folderRow = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 4);
-	folderRow->set_margin_top(16);
-	folderRow->set_margin_bottom(16);
-	folderRow->set_margin_start(16);
-	folderRow->set_margin_end(16);
+	auto* folderRow = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 12);
+	folderRow->set_margin(16);
 
 	auto* folderLabel = Gtk::make_managed<Gtk::Label>("Default folder");
 	folderLabel->add_css_class("heading");
@@ -573,8 +593,7 @@ Gtk::Widget* MainWindow::createSettingsPage() {
 	folderHint->set_wrap(true);
 	folderHint->set_wrap_mode(Pango::WrapMode::WORD);
 
-	auto* folderInputRow = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL, 8);
-	folderInputRow->set_margin_top(8);
+	auto* folderInputRow = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL, 12);
 
 	outputDirectoryEntry = Gtk::make_managed<Gtk::Entry>();
 	outputDirectoryEntry->set_text(fileManager.getOutputDirectoryPath().string());
@@ -588,7 +607,7 @@ Gtk::Widget* MainWindow::createSettingsPage() {
 	});
 
 	auto* openFolderButton = Gtk::make_managed<Gtk::Button>();
-	openFolderButton->set_child(*createIconButtonBox("folder-symbolic", "Open folder"));
+	openFolderButton->set_icon_name("folder-symbolic");
 	openFolderButton->set_valign(Gtk::Align::CENTER);
 	openFolderButton->set_tooltip_text("Open default folder in file manager");
 
@@ -682,6 +701,7 @@ void MainWindow::showAddNewAppImageDialog() {
 			FileResult fileResult = fileManager.copyFile(sourcePath);
 
 			reloadAppList();
+			showResult(fileResult);
 		} catch (const Gtk::DialogError& error) {
 			// TODO: Handle dialog error
 		} catch (const Glib::Error& error) {
@@ -694,9 +714,8 @@ void MainWindow::toggleSandboxFolder(const std::filesystem::path& appPath, const
 	bool exists = fileManager.checkAppSandboxFolderExists(appPath, folderName).ok;
 	FileResult result = exists ? fileManager.removeAppSandboxFolder(appPath, folderName) : fileManager.createAppSandboxFolder(appPath, folderName);
 
-	showMessage(result.message);
-
 	reloadAppList();
+	showResult(result);
 }
 
 void MainWindow::confirmUninstall(const std::filesystem::path& appPath) {
@@ -720,7 +739,7 @@ void MainWindow::confirmUninstall(const std::filesystem::path& appPath) {
 				reloadAppList();
 			}
 
-			showMessage(fileResult.message);
+			showResult(fileResult);
 		} catch (const Glib::Error&) {
 			// TODO: User closed the dialog or an error occurred
 		}
@@ -731,6 +750,28 @@ void MainWindow::showMessage(const std::string& text) {
 	auto dialog = Gtk::AlertDialog::create(text);
 	dialog->set_modal(true);
 	dialog->show(*this);
+}
+
+void MainWindow::showToast(const std::string& text) {
+	toastTimeout.disconnect();
+
+	toastLabel->set_text(text);
+	toastBox->set_visible(true);
+
+	toastTimeout = Glib::signal_timeout().connect_seconds(
+		[this]() {
+			toastBox->set_visible(false);
+			return false;
+		},
+		5);
+}
+
+void MainWindow::showResult(const FileResult& result) {
+	if (result.ok && result.level == LogLevel::Success) {
+		showToast(result.message);
+	} else {
+		showMessage(result.message);
+	}
 }
 
 void MainWindow::showAboutDialog() {
