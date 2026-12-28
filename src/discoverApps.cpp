@@ -5,11 +5,38 @@
 
 #include <algorithm>
 #include <appimage/appimage.h>
+#include <array>
 #include <cstdlib>
 #include <filesystem>
+#include <fstream>
+#include <ios>
 #include <utility>
 
 extern FileManagement fileManager;
+
+AppImageFormat detectAppImageFormat(const std::filesystem::path& path) {
+	std::ifstream file(path, std::ios::binary);
+
+	if (!file) {
+		return AppImageFormat::Unknown;
+	}
+
+	std::array<char, 6> magicBytes{};
+
+	file.seekg(appimage_get_payload_offset(path.c_str()));
+
+	file.read(magicBytes.data(), magicBytes.size());
+
+	if (magicBytes[0] == 'h' && magicBytes[1] == 's' && magicBytes[2] == 'q' && magicBytes[3] == 's') {
+		return AppImageFormat::SquashFS;
+	}
+
+	if (magicBytes[0] == 'D' && magicBytes[1] == 'W' && magicBytes[2] == 'A' && magicBytes[3] == 'R' && magicBytes[4] == 'F' && magicBytes[5] == 'S') {
+		return AppImageFormat::DwarFS;
+	}
+
+	return AppImageFormat::Unknown;
+}
 
 static std::string searchIcon(const std::filesystem::path& app) {
 	char* buffer = nullptr;
@@ -64,6 +91,8 @@ std::vector<AppImageMetadata> discoverInstalledAppImages(std::filesystem::path s
 				appImage.hasHomeFolder = fileManager.checkAppSandboxFolderExists(appImagePath, "home").ok;
 
 				appImage.path = std::move(appImagePath);
+
+				appImage.format = detectAppImageFormat(appImage.path);
 
 				appImage.icon = searchIcon(appImage.path);
 

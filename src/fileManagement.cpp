@@ -3,6 +3,7 @@
 #include "configManagement.hpp"
 #include "utils.hpp"
 
+#include <appimage/appimage.h>
 #include <cstdint>
 #include <cstdlib>
 #include <filesystem>
@@ -133,7 +134,7 @@ FileResult FileManagement::copyFile(const std::filesystem::path& sourcePath) {
 		bool copied = std::filesystem::copy_file(sourcePath, destinationPath, std::filesystem::copy_options::overwrite_existing);
 
 		if (copied) {
-			message = "Copied file " + destinationPath.filename().string() + " to " + destinationPath.string();
+			message = "Copied file " + destinationPath.filename().string();
 			Console::printSuccess(message);
 
 			FileResult execResult = giveExecPermissions(destinationPath);
@@ -344,7 +345,7 @@ FileResult FileManagement::purgeApp(const std::filesystem::path& filePath) {
 			uintmax_t deleted = std::filesystem::remove_all(filePath.parent_path());
 
 			if (deleted) {
-				message = "Deleted app " + filePath.string() + "!";
+				message = "Deleted app " + filePath.filename().string() + "!";
 				Console::printSuccess(message);
 
 				return {true, LogLevel::Success, std::move(message)};

@@ -20,7 +20,7 @@ Gtk::Button* createMenuItemButton() {
 }
 
 Gtk::Box* createIconButtonBox(std::string iconName, std::string text) {
-	auto* box = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL, 12);
+	auto* box = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL, 6);
 
 	auto* icon = Gtk::make_managed<Gtk::Image>();
 	icon->set_from_icon_name(iconName);
@@ -157,7 +157,32 @@ MainWindow::MainWindow() {
     .portable-badge {
         padding: 1px 6px;
         border-radius: 6px;
+        font-weight: 600;
         background-color: mix(@theme_bg_color, white, 0.055)
+    }
+
+    .squashfs-badge {
+        background-color: alpha(#62a0ea, 0.18);
+        border: 1px solid alpha(#62a0ea, 0.35);
+        color: mix(@theme_text_color, #62a0ea, 0.25);
+    }
+
+    .dwarfs-badge {
+        background-color: alpha(#c061cb, 0.18);
+        border: 1px solid alpha(#c061cb, 0.35);
+        color: mix(@theme_text_color, #c061cb, 0.25);
+    }
+
+    .badge-home {
+        background-color: alpha(#2ec27e, 0.18);
+        border: 1px solid alpha(#2ec27e, 0.35);
+        color: mix(@theme_text_color, #2ec27e, 0.25);
+    }
+
+    .badge-config {
+        background-color: alpha(#ff7800, 0.18);
+        border: 1px solid alpha(#ff7800, 0.35);
+        color: mix(@theme_text_color, #ff7800, 0.25);
     }
 
     .toast {
@@ -185,8 +210,8 @@ MainWindow::MainWindow() {
 	auto* menuPopover = Gtk::make_managed<Gtk::Popover>();
 	menuPopover->add_css_class("menu");
 
-	auto* menuPopoverBox = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 12);
-	menuPopoverBox->set_margin(16);
+	auto* menuPopoverBox = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 2);
+	menuPopoverBox->set_margin(8);
 
 	auto* aboutButton = Gtk::make_managed<Gtk::Button>("About");
 	aboutButton->add_css_class("flat");
@@ -209,8 +234,8 @@ MainWindow::MainWindow() {
 	navigationList.add_css_class("navigation-sidebar");
 	navigationList.set_selection_mode(Gtk::SelectionMode::SINGLE);
 	navigationList.set_size_request(192, -1);
-	navigationList.set_margin_start(16);
-	navigationList.set_margin_end(16);
+	navigationList.set_margin_start(8);
+	navigationList.set_margin_end(8);
 
 	stack.add(*createApplicationsPage(), "applications");
 	stack.add(*createSettingsPage(), "settings");
@@ -314,15 +339,15 @@ Gtk::Widget* MainWindow::createApplicationsPage() {
 	appCountLabel->add_css_class("caption");
 	appCountLabel->set_xalign(0);
 
-	auto* applicationsTitleLabel = Gtk::make_managed<Gtk::Label>("AppImages");
+	auto* applicationsTitleLabel = Gtk::make_managed<Gtk::Label>("Applications");
 	applicationsTitleLabel->add_css_class("title-1");
 	applicationsTitleLabel->set_xalign(0);
 
 	auto* appSearchInput = Gtk::make_managed<Gtk::SearchEntry>();
-	appSearchInput->set_placeholder_text("Search AppImages...");
+	appSearchInput->set_placeholder_text("Search applications...");
 	appSearchInput->set_size_request(320, -1);
 	appSearchInput->set_hexpand(true);
-	appSearchInput->set_tooltip_text("Search installed AppImages");
+	appSearchInput->set_tooltip_text("Search installed applications");
 
 	appListBox->set_filter_func([appSearchInput](Gtk::ListBoxRow* row) {
 		const std::string query = Utils::toLower(appSearchInput->get_text());
@@ -419,12 +444,38 @@ void MainWindow::createAppListItem(const AppImageMetadata& app) {
 	appNameLabel->set_ellipsize(Pango::EllipsizeMode::END);
 
 	auto* portableBadgesBox = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL, 4);
+	portableBadgesBox->set_halign(Gtk::Align::START);
 	portableBadgesBox->set_valign(Gtk::Align::CENTER);
+	portableBadgesBox->set_margin_top(4);
+
+	auto* FSTypeBadge = Gtk::make_managed<Gtk::Label>();
+	FSTypeBadge->add_css_class("caption");
+	FSTypeBadge->add_css_class("portable-badge");
+
+	switch (app.format) {
+	case AppImageFormat::SquashFS:
+		FSTypeBadge->set_label("SquashFS");
+		FSTypeBadge->add_css_class("squashfs-badge");
+		FSTypeBadge->set_tooltip_text("This app is running in SquashFS mode.");
+		break;
+	case AppImageFormat::DwarFS:
+		FSTypeBadge->set_label("DwarFS");
+		FSTypeBadge->add_css_class("dwarfs-badge");
+		FSTypeBadge->set_tooltip_text("This app is running in DwarFS mode.");
+		break;
+	default:
+		FSTypeBadge->set_label("Unknown FS");
+		FSTypeBadge->set_tooltip_text("Unknown filesystem format.");
+		break;
+	}
+
+	portableBadgesBox->append(*FSTypeBadge);
 
 	if (app.hasHomeFolder) {
 		auto* homeBadge = Gtk::make_managed<Gtk::Label>(".home");
 		homeBadge->add_css_class("caption");
 		homeBadge->add_css_class("portable-badge");
+		homeBadge->add_css_class("badge-home");
 		homeBadge->set_tooltip_text("Portable .home folder active");
 		portableBadgesBox->append(*homeBadge);
 	}
@@ -433,13 +484,13 @@ void MainWindow::createAppListItem(const AppImageMetadata& app) {
 		auto* configBadge = Gtk::make_managed<Gtk::Label>(".config");
 		configBadge->add_css_class("caption");
 		configBadge->add_css_class("portable-badge");
+		configBadge->add_css_class("badge-config");
 		configBadge->set_tooltip_text("Portable .config folder active");
 		portableBadgesBox->append(*configBadge);
 	}
 
 	auto* appNameRow = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL, 12);
 	appNameRow->append(*appNameLabel);
-	appNameRow->append(*portableBadgesBox);
 
 	auto* appPathLabel = Gtk::make_managed<Gtk::Label>(app.path.string());
 
@@ -474,8 +525,8 @@ void MainWindow::createAppListItem(const AppImageMetadata& app) {
 	auto* appActionsPopover = Gtk::make_managed<Gtk::Popover>();
 	appActionsPopover->add_css_class("menu");
 
-	auto* appActionMenuLayout = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 12);
-	appActionMenuLayout->set_margin(16);
+	auto* appActionMenuLayout = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::VERTICAL, 2);
+	appActionMenuLayout->set_margin(8);
 
 	auto* purgeAppButton = createMenuItemButton();
 	purgeAppButton->set_child(*createIconButtonBox("edit-delete-symbolic", "Purge app"));
@@ -504,25 +555,25 @@ void MainWindow::createAppListItem(const AppImageMetadata& app) {
 	// Connect button signals to their respective actions
 	purgeAppButton->signal_clicked().connect([this, appActionsPopover, filePath = app.path]() {
 		appActionsPopover->popdown();
-		
+
 		confirmUninstall(filePath);
 	});
 
 	createHomeButton->signal_clicked().connect([this, appActionsPopover, filePath = app.path]() {
 		appActionsPopover->popdown();
-		
+
 		toggleSandboxFolder(filePath, "home");
 	});
 
 	createConfigButton->signal_clicked().connect([this, appActionsPopover, filePath = app.path]() {
 		appActionsPopover->popdown();
-		
+
 		toggleSandboxFolder(filePath, "config");
 	});
 
 	openInFolderButton->signal_clicked().connect([this, appActionsPopover, filePath = app.path]() {
 		appActionsPopover->popdown();
-		
+
 		showResult(fileManager.openAppFolder(filePath));
 	});
 
@@ -549,6 +600,7 @@ void MainWindow::createAppListItem(const AppImageMetadata& app) {
 	// Add widgets to the row: icon, name/path box, actions
 	appDetailsBox->append(*appNameRow);
 	appDetailsBox->append(*appPathLabel);
+	appDetailsBox->append(*portableBadgesBox);
 
 	appDetailsBox->set_tooltip_text(app.path.string());
 
@@ -629,8 +681,8 @@ Gtk::Widget* MainWindow::createSettingsPage() {
 	});
 
 	folderInputRow->append(*outputDirectoryEntry);
-	folderInputRow->append(*openFolderButton);
 	folderInputRow->append(*browseButton);
+	folderInputRow->append(*openFolderButton);
 
 	folderRow->append(*folderLabel);
 	folderRow->append(*folderHint);
@@ -664,7 +716,6 @@ void MainWindow::showSelectFolderDialog() {
 			std::string path = folder->get_path();
 
 			outputDirectoryEntry->set_text(path);
-
 		} catch (const Gtk::DialogError& err) {
 			// TODO: User clicked Cancel or closed the window
 		} catch (const Glib::Error& err) {
@@ -696,11 +747,13 @@ void MainWindow::showAddNewAppImageDialog() {
 	dialog->open(*this, [this, dialog](const Glib::RefPtr<Gio::AsyncResult>& result) {
 		try {
 			auto file = dialog->open_finish(result);
+
 			std::filesystem::path sourcePath = file->get_path();
 
 			FileResult fileResult = fileManager.copyFile(sourcePath);
 
 			reloadAppList();
+
 			showResult(fileResult);
 		} catch (const Gtk::DialogError& error) {
 			// TODO: Handle dialog error
