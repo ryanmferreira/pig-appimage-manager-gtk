@@ -10,6 +10,8 @@
 #include <filesystem>
 #include <fstream>
 #include <ios>
+#include <sstream>
+#include <string>
 #include <utility>
 
 extern FileManagement fileManager;
@@ -38,14 +40,11 @@ AppImageFormat detectAppImageFormat(const std::filesystem::path& path) {
 	return AppImageFormat::Unknown;
 }
 
-static std::string searchIcon(const std::filesystem::path& app) {
+static std::string searchIcon(const std::filesystem::path& app, const std::string& iconName) {
 	char* buffer = nullptr;
 	unsigned long size = 0;
 
-	bool result = appimage_read_file_into_buffer_following_symlinks(app.c_str(), ".DirIcon", &buffer, &size);
-
-	if (!result) {
-		std::free(buffer);
+	if (!appimage_read_file_into_buffer_following_symlinks(app.c_str(), iconName.c_str(), &buffer, &size)) {
 		return "";
 	}
 
@@ -53,6 +52,56 @@ static std::string searchIcon(const std::filesystem::path& app) {
 	std::free(buffer);
 
 	return icon;
+}
+
+static std::string getDesktopFile(const std::filesystem::path& app) {
+	char** files = appimage_list_files(app.c_str());
+
+	if (!files) {
+		return "";
+	}
+
+	std::string desktopPath;
+
+	for (char** file = files; *file != nullptr; ++file) {
+		std::string_view path(*file);
+
+		if (path.ends_with(".desktop")) {
+			desktopPath = path;
+			break;
+		}
+	}
+
+	appimage_string_list_free(files);
+
+	if (desktopPath.empty()) {
+		return "";
+	}
+
+	char* buffer = nullptr;
+	unsigned long size = 0;
+
+	if (!appimage_read_file_into_buffer_following_symlinks(app.c_str(), desktopPath.c_str(), &buffer, &size)) {
+		return "";
+	}
+
+	std::string desktopFile(buffer, size);
+	std::free(buffer);
+
+	return desktopFile;
+}
+
+static std::string getDesktopField(const std::string& desktop, const std::string& field) {
+	std::istringstream stream(desktop);
+	std::string line;
+
+	while (std::getline(stream, line)) {
+		if (line.starts_with(field + "=")) {
+			return line.substr(field.size() + 1);
+		}
+	}
+
+	return "";
 }
 
 std::vector<AppImageMetadata> discoverInstalledAppImages(std::filesystem::path storagePath) {
@@ -85,16 +134,30 @@ std::vector<AppImageMetadata> discoverInstalledAppImages(std::filesystem::path s
 			if (!appImagePath.empty()) {
 				AppImageMetadata appImage;
 
-				appImage.name = std::move(appName);
-
 				appImage.hasConfigFolder = fileManager.checkAppSandboxFolderExists(appImagePath, "config").ok;
 				appImage.hasHomeFolder = fileManager.checkAppSandboxFolderExists(appImagePath, "home").ok;
 
 				appImage.path = std::move(appImagePath);
 
+				std::string desktop = getDesktopFile(appImage.path);
+
+				appImage.name = getDesktopField(desktop, "Name");
+
+				if (appImage.name.empty()) {
+					appImage.name = appName;
+				}
+
 				appImage.format = detectAppImageFormat(appImage.path);
 
-				appImage.icon = searchIcon(appImage.path);
+				const std::vector<std::string> supportedIcons = {".svg", ".png", ".jpg", ".ico"};
+
+				for (const std::string& iconExtension : supportedIcons) {
+					appImage.icon = searchIcon(appImage.path, (getDesktopField(desktop, "Icon") + iconExtension).c_str());
+
+					if (!appImage.icon.empty()) {
+						break;
+					}
+				}
 
 				installedAppImages.push_back(std::move(appImage));
 			}

@@ -4,7 +4,6 @@
 #include "utils.hpp"
 
 #include <filesystem>
-#include <gtkmm/filechooserdialog.h>
 #include <gtkmm/filedialog.h>
 #include <vector>
 
@@ -95,7 +94,7 @@ Gtk::Box* createBrandBox() {
 	brandTitleLabel->add_css_class("title-2");
 	brandTitleLabel->set_xalign(0);
 
-	auto* brandSubtitleLabel = Gtk::make_managed<Gtk::Label>("AppImage Manager");
+	auto* brandSubtitleLabel = Gtk::make_managed<Gtk::Label>("Portable Image Gear");
 	brandSubtitleLabel->add_css_class("dim-label");
 	brandSubtitleLabel->add_css_class("caption");
 	brandSubtitleLabel->set_xalign(0);
@@ -116,7 +115,7 @@ int MainWindow::launchMainWindow(int argc, char* argv[]) {
 
 MainWindow::MainWindow() {
 	// ---- Window ----
-	set_title("PIG ~ AppImage Manager ~ " + Utils::greeting());
+	set_title("PIG ~ " + Utils::greeting());
 	set_default_size(880, 560);
 
 	// ---- CSS ----
@@ -245,7 +244,7 @@ MainWindow::MainWindow() {
 	sidebarBox->set_margin(16);
 	sidebarBox->set_margin_end(0);
 
-	auto* appsNavRow = createNavigationRow("application-x-executable-symbolic", "AppImages");
+	auto* appsNavRow = createNavigationRow("application-x-executable-symbolic", "Applications");
 	auto* settingsNavRow = createNavigationRow("preferences-system-symbolic", "Settings");
 
 	navigationList.append(*appsNavRow);
@@ -310,7 +309,7 @@ Gtk::Widget* MainWindow::createApplicationsPage() {
 	toolbarBox->set_valign(Gtk::Align::CENTER);
 
 	auto* addButton = Gtk::make_managed<Gtk::Button>();
-	addButton->set_child(*createIconButtonBox("list-add-symbolic", "Add AppImage"));
+	addButton->set_child(*createIconButtonBox("list-add-symbolic", "Add application"));
 	addButton->add_css_class("suggested-action");
 	addButton->set_tooltip_text("Add an AppImage file to the default folder");
 	addButton->set_halign(Gtk::Align::START);

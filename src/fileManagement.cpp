@@ -3,7 +3,6 @@
 #include "configManagement.hpp"
 #include "utils.hpp"
 
-#include <appimage/appimage.h>
 #include <cstdint>
 #include <cstdlib>
 #include <filesystem>
@@ -189,7 +188,6 @@ FileResult FileManagement::launchAppImage(const std::filesystem::path& filePath)
 
 		return {true, LogLevel::Success, std::move(message)};
 	} catch (const Glib::Error& error) {
-		// Finally now the app give permissions if the user tries to launch it and it doesn't have execution permissions yet.
 		if (error.code() == Glib::SpawnError::ACCES) {
 			Console::printInfo("Permission denied. Attempting to grant execute permission...");
 
