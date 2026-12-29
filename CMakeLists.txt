@@ -10,10 +10,10 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 add_executable(pig
     src/main.cpp
     src/arguments.cpp
-    src/fileManagement.cpp
+    src/fileManager.cpp
     src/discoverApps.cpp
     src/utils.cpp
-    src/configManagement.cpp
+    src/config.cpp
     src/ui/mainWindow.cpp
 )
 

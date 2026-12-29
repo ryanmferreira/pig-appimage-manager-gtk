@@ -12,9 +12,9 @@ enum class AppImageFormat {
 
 struct AppImageMetadata {
 	std::string name;
-	std::string icon;
+	std::string iconData;
 	std::filesystem::path path;
-	std::string desktop;
+	std::string desktopContents;
 	bool hasHomeFolder = false;
 	bool hasConfigFolder = false;
 	AppImageFormat format = AppImageFormat::Unknown;

@@ -1,6 +1,6 @@
-#include "configManagement.hpp"
+#include "config.hpp"
 
-#include "fileManagement.hpp"
+#include "fileManager.hpp"
 #include "utils.hpp"
 
 #include <filesystem>
@@ -8,7 +8,7 @@
 #include <optional>
 #include <utility>
 
-extern FileManagement fileManager;
+extern FileManager fileManager;
 
 std::optional<toml::table> Config::getConfig() {
 	const std::filesystem::path configPath = fileManager.getConfigFilePath();
@@ -29,29 +29,29 @@ std::optional<toml::table> Config::getConfig() {
 FileResult Config::createConfigFile() {
 	const std::filesystem::path configPath = fileManager.getConfigFilePath();
 
-	auto result = fileManager.createFolder(configPath.parent_path());
+	auto folderResult = fileManager.createFolder(configPath.parent_path());
 
-	if (result.level == LogLevel::Error) {
-		return {false, LogLevel::Error, "Could not create config directory: " + configPath.parent_path().string() + " - " + result.message};
+	if (folderResult.level == LogLevel::Error) {
+		return {false, LogLevel::Error, "Could not create config directory: " + configPath.parent_path().string() + " - " + folderResult.message};
 	}
 
-	toml::table config;
+	toml::table configTable;
 
 	if (std::filesystem::exists(configPath) && std::filesystem::is_regular_file(configPath)) {
-		auto existing = getConfig();
+		auto existingConfig = getConfig();
 
-		if (!existing) {
+		if (!existingConfig) {
 			return {false, LogLevel::Error, "Config file is invalid, not overwriting: " + configPath.string()};
 		}
 
-		config = std::move(*existing);
+		configTable = std::move(*existingConfig);
 	}
 
-	if (config.contains("outputDirectoryPath")) {
+	if (configTable.contains("outputDirectoryPath")) {
 		return {true, LogLevel::Success, "Config file already up to date."};
 	}
 
-	config.insert_or_assign("outputDirectoryPath", fileManager.getOutputDirectoryPath().string());
+	configTable.insert_or_assign("outputDirectoryPath", fileManager.getOutputDirectoryPath().string());
 
 	std::ofstream file(configPath);
 
@@ -59,7 +59,7 @@ FileResult Config::createConfigFile() {
 		return {false, LogLevel::Error, "Could not open config file for writing: " + configPath.string()};
 	}
 
-	file << config << '\n';
+	file << configTable << '\n';
 	file.close();
 
 	if (file.fail()) {
@@ -73,13 +73,13 @@ FileResult Config::createConfigFile() {
 void Config::setOutputDirectoryPath(std::string newPath) {
 	const std::filesystem::path configPath = fileManager.getConfigFilePath();
 
-	auto config = getConfig();
+	auto loadedConfig = getConfig();
 
-	if (!config) {
+	if (!loadedConfig) {
 		return;
 	}
 
-	config->insert_or_assign("outputDirectoryPath", std::move(newPath));
+	loadedConfig->insert_or_assign("outputDirectoryPath", std::move(newPath));
 
 	std::ofstream file(configPath);
 
@@ -87,19 +87,19 @@ void Config::setOutputDirectoryPath(std::string newPath) {
 		return;
 	}
 
-	file << *config << '\n';
+	file << *loadedConfig << '\n';
 	file.close();
 }
 
 std::filesystem::path Config::getOutputDirectoryPath() {
-	auto config = getConfig();
+	auto loadedConfig = getConfig();
 
-	if (!config) {
+	if (!loadedConfig) {
 		return {};
 	}
 
-	if (auto value = (*config)["outputDirectoryPath"].value<std::string>()) {
-		return *value;
+	if (auto value = (*loadedConfig)["outputDirectoryPath"].value<std::string>()) {
+		return std::move(*value);
 	}
 
 	return {}; 

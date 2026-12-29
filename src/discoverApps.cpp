@@ -1,6 +1,6 @@
 #include "discoverApps.hpp"
 
-#include "fileManagement.hpp"
+#include "fileManager.hpp"
 #include "utils.hpp"
 
 #include <algorithm>
@@ -14,7 +14,7 @@
 #include <string>
 #include <utility>
 
-extern FileManagement fileManager;
+extern FileManager fileManager;
 
 AppImageFormat detectAppImageFormat(const std::filesystem::path& path) {
 	std::ifstream file(path, std::ios::binary);
@@ -40,11 +40,11 @@ AppImageFormat detectAppImageFormat(const std::filesystem::path& path) {
 	return AppImageFormat::Unknown;
 }
 
-static std::string searchIcon(const std::filesystem::path& app, const std::string& iconName) {
+static std::string readIconFromAppImage(const std::filesystem::path& appImagePath, const std::string& iconName) {
 	char* buffer = nullptr;
 	unsigned long size = 0;
 
-	if (!appimage_read_file_into_buffer_following_symlinks(app.c_str(), iconName.c_str(), &buffer, &size)) {
+	if (!appimage_read_file_into_buffer_following_symlinks(appImagePath.c_str(), iconName.c_str(), &buffer, &size)) {
 		return "";
 	}
 
@@ -54,16 +54,16 @@ static std::string searchIcon(const std::filesystem::path& app, const std::strin
 	return icon;
 }
 
-static std::string getDesktopFile(const std::filesystem::path& app) {
-	char** files = appimage_list_files(app.c_str());
+static std::string readDesktopFile(const std::filesystem::path& appImagePath) {
+	char** fileList = appimage_list_files(appImagePath.c_str());
 
-	if (!files) {
+	if (!fileList) {
 		return "";
 	}
 
 	std::string desktopPath;
 
-	for (char** file = files; *file != nullptr; ++file) {
+	for (char** file = fileList; *file != nullptr; ++file) {
 		std::string_view path(*file);
 
 		if (path.ends_with(".desktop")) {
@@ -72,7 +72,7 @@ static std::string getDesktopFile(const std::filesystem::path& app) {
 		}
 	}
 
-	appimage_string_list_free(files);
+	appimage_string_list_free(fileList);
 
 	if (desktopPath.empty()) {
 		return "";
@@ -81,18 +81,18 @@ static std::string getDesktopFile(const std::filesystem::path& app) {
 	char* buffer = nullptr;
 	unsigned long size = 0;
 
-	if (!appimage_read_file_into_buffer_following_symlinks(app.c_str(), desktopPath.c_str(), &buffer, &size)) {
+	if (!appimage_read_file_into_buffer_following_symlinks(appImagePath.c_str(), desktopPath.c_str(), &buffer, &size)) {
 		return "";
 	}
 
-	std::string desktopFile(buffer, size);
+	std::string desktopContents(buffer, size);
 	std::free(buffer);
 
-	return desktopFile;
+	return desktopContents;
 }
 
-static std::string getDesktopField(const std::string& desktop, const std::string& field) {
-	std::istringstream stream(desktop);
+static std::string getDesktopFieldValue(const std::string& desktopContents, const std::string& field) {
+	std::istringstream stream(desktopContents);
 	std::string line;
 
 	while (std::getline(stream, line)) {
@@ -139,22 +139,24 @@ std::vector<AppImageMetadata> discoverInstalledAppImages(std::filesystem::path s
 
 				appImage.path = std::move(appImagePath);
 
-				std::string desktop = getDesktopFile(appImage.path);
+				std::string desktopContents = readDesktopFile(appImage.path);
 
-				appImage.name = getDesktopField(desktop, "Name");
+				appImage.name = getDesktopFieldValue(desktopContents, "Name");
 
 				if (appImage.name.empty()) {
-					appImage.name = appName;
+					appImage.name = std::move(appName);
 				}
 
 				appImage.format = detectAppImageFormat(appImage.path);
 
-				const std::vector<std::string> supportedIcons = {".svg", ".png", ".jpg", ".ico"};
+				static const std::array<std::string_view, 4> supportedIcons = {".svg", ".png", ".jpg", ".ico"};
 
-				for (const std::string& iconExtension : supportedIcons) {
-					appImage.icon = searchIcon(appImage.path, (getDesktopField(desktop, "Icon") + iconExtension).c_str());
+				const std::string iconName = getDesktopFieldValue(desktopContents, "Icon");
 
-					if (!appImage.icon.empty()) {
+				for (const auto& extension : supportedIcons) {
+					appImage.iconData = readIconFromAppImage(appImage.path, iconName + std::string(extension));
+
+					if (!appImage.iconData.empty()) {
 						break;
 					}
 				}

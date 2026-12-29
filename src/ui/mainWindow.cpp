@@ -1,10 +1,12 @@
 #include "ui/mainWindow.hpp"
 
-#include "configManagement.hpp"
+#include "config.hpp"
 #include "utils.hpp"
 
+#include <array>
 #include <filesystem>
 #include <gtkmm/filedialog.h>
+#include <utility>
 #include <vector>
 
 extern Config config;
@@ -389,9 +391,9 @@ void MainWindow::reloadAppList() {
 
 	std::vector<AppImageMetadata> installedAppImages = discoverInstalledAppImages(fileManager.getOutputDirectoryPath());
 
-	std::string text = std::to_string(installedAppImages.size()) + (installedAppImages.size() == 1 ? " AppImage installed" : " AppImages installed");
+	std::string countText = std::to_string(installedAppImages.size()) + (installedAppImages.size() == 1 ? " AppImage installed" : " AppImages installed");
 
-	appCountLabel->set_text(text);
+	appCountLabel->set_text(countText);
 	appCountLabel->add_css_class("dim-label");
 	appCountLabel->set_halign(Gtk::Align::START);
 
@@ -429,8 +431,8 @@ void MainWindow::createAppListItem(const AppImageMetadata& app) {
 	appIcon->set_valign(Gtk::Align::CENTER);
 	appIcon->set_from_icon_name("application-x-executable-symbolic");
 
-	if (!app.icon.empty()) {
-		auto bytes = Glib::Bytes::create(app.icon.data(), app.icon.size());
+	if (!app.iconData.empty()) {
+		auto bytes = Glib::Bytes::create(app.iconData.data(), app.iconData.size());
 		appIcon->set(Gdk::Texture::create_from_bytes(bytes));
 	}
 
@@ -447,28 +449,28 @@ void MainWindow::createAppListItem(const AppImageMetadata& app) {
 	portableBadgesBox->set_valign(Gtk::Align::CENTER);
 	portableBadgesBox->set_margin_top(4);
 
-	auto* FSTypeBadge = Gtk::make_managed<Gtk::Label>();
-	FSTypeBadge->add_css_class("caption");
-	FSTypeBadge->add_css_class("portable-badge");
+	auto* fsTypeBadge = Gtk::make_managed<Gtk::Label>();
+	fsTypeBadge->add_css_class("caption");
+	fsTypeBadge->add_css_class("portable-badge");
 
 	switch (app.format) {
 	case AppImageFormat::SquashFS:
-		FSTypeBadge->set_label("SquashFS");
-		FSTypeBadge->add_css_class("squashfs-badge");
-		FSTypeBadge->set_tooltip_text("This app is running in SquashFS mode.");
+		fsTypeBadge->set_label("SquashFS");
+		fsTypeBadge->add_css_class("squashfs-badge");
+		fsTypeBadge->set_tooltip_text("This app is running in SquashFS mode.");
 		break;
 	case AppImageFormat::DwarFS:
-		FSTypeBadge->set_label("DwarFS");
-		FSTypeBadge->add_css_class("dwarfs-badge");
-		FSTypeBadge->set_tooltip_text("This app is running in DwarFS mode.");
+		fsTypeBadge->set_label("DwarFS");
+		fsTypeBadge->add_css_class("dwarfs-badge");
+		fsTypeBadge->set_tooltip_text("This app is running in DwarFS mode.");
 		break;
 	default:
-		FSTypeBadge->set_label("Unknown FS");
-		FSTypeBadge->set_tooltip_text("Unknown filesystem format.");
+		fsTypeBadge->set_label("Unknown FS");
+		fsTypeBadge->set_tooltip_text("Unknown filesystem format.");
 		break;
 	}
 
-	portableBadgesBox->append(*FSTypeBadge);
+	portableBadgesBox->append(*fsTypeBadge);
 
 	if (app.hasHomeFolder) {
 		auto* homeBadge = Gtk::make_managed<Gtk::Label>(".home");
@@ -704,7 +706,7 @@ void MainWindow::showSelectFolderDialog() {
 	auto dialog = Gtk::FileDialog::create();
 	dialog->set_title("Select a folder to store AppImages");
 
-	dialog->select_folder(*this, [this, dialog](const Glib::RefPtr<Gio::AsyncResult>& result) {
+	dialog->select_folder(*this, [this, dialog = std::move(dialog)](const Glib::RefPtr<Gio::AsyncResult>& result) {
 		try {
 			auto folder = dialog->select_folder_finish(result);
 
@@ -712,9 +714,9 @@ void MainWindow::showSelectFolderDialog() {
 				return;
 			}
 
-			std::string path = folder->get_path();
+			std::string selectedFolderPath = folder->get_path();
 
-			outputDirectoryEntry->set_text(path);
+			outputDirectoryEntry->set_text(selectedFolderPath);
 		} catch (const Gtk::DialogError& err) {
 			// TODO: User clicked Cancel or closed the window
 		} catch (const Glib::Error& err) {
@@ -732,9 +734,9 @@ void MainWindow::showAddNewAppImageDialog() {
 	auto appImageFilter = Gtk::FileFilter::create();
 	appImageFilter->set_name("AppImage files");
 
-	std::vector<std::string> patterns = {"*.AppImage", "*.appimage", "*.Appimage", "*.appImage", "*.APPIMAGE"};
+	constexpr std::array<const char*, 5> patterns = {"*.AppImage", "*.appimage", "*.Appimage", "*.appImage", "*.APPIMAGE"};
 
-	for (const std::string& pattern : patterns) {
+	for (const char* pattern : patterns) {
 		appImageFilter->add_pattern(pattern);
 	}
 
@@ -743,7 +745,7 @@ void MainWindow::showAddNewAppImageDialog() {
 	dialog->set_filters(filters);
 	dialog->set_default_filter(appImageFilter);
 
-	dialog->open(*this, [this, dialog](const Glib::RefPtr<Gio::AsyncResult>& result) {
+	dialog->open(*this, [this, dialog = std::move(dialog)](const Glib::RefPtr<Gio::AsyncResult>& result) {
 		try {
 			auto file = dialog->open_finish(result);
 
@@ -762,30 +764,28 @@ void MainWindow::showAddNewAppImageDialog() {
 	});
 }
 
-void MainWindow::toggleSandboxFolder(const std::filesystem::path& appPath, const std::string& folderName) {
-	bool exists = fileManager.checkAppSandboxFolderExists(appPath, folderName).ok;
-	FileResult result = exists ? fileManager.removeAppSandboxFolder(appPath, folderName) : fileManager.createAppSandboxFolder(appPath, folderName);
+void MainWindow::toggleSandboxFolder(const std::filesystem::path& appPath, const std::string& sandboxName) {
+	bool exists = fileManager.checkAppSandboxFolderExists(appPath, sandboxName).ok;
+	FileResult result = exists ? fileManager.removeAppSandboxFolder(appPath, sandboxName) : fileManager.createAppSandboxFolder(appPath, sandboxName);
 
 	reloadAppList();
 	showResult(result);
 }
 
-void MainWindow::confirmUninstall(const std::filesystem::path& appPath) {
+void MainWindow::confirmUninstall(std::filesystem::path appPath) {
 	auto dialog = Gtk::AlertDialog::create("Are you sure you want to uninstall " + appPath.filename().string() + "?");
 	dialog->set_modal(true);
 	dialog->set_buttons({"Cancel", "Uninstall"});
 	dialog->set_cancel_button(0);
 	dialog->set_default_button(0);
 
-	dialog->choose(*this, [this, dialog, appPath](Glib::RefPtr<Gio::AsyncResult>& result) {
+	dialog->choose(*this, [this, dialog = std::move(dialog), appPath = std::move(appPath)](Glib::RefPtr<Gio::AsyncResult>& result) {
 		try {
 			if (dialog->choose_finish(result) != 1) {
 				return;
 			}
 
-			std::filesystem::path filePath = appPath;
-
-			FileResult fileResult = fileManager.purgeApp(filePath);
+			FileResult fileResult = fileManager.purgeApp(appPath);
 
 			if (fileResult.ok) {
 				reloadAppList();

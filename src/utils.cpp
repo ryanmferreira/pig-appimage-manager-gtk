@@ -1,12 +1,12 @@
 #include "utils.hpp"
 
-#include "fileManagement.hpp"
+#include "fileManager.hpp"
 
 #include <cctype>
 #include <print>
 #include <utility>
 
-FileManagement fileManager;
+FileManager fileManager;
 
 namespace Console {
 void clear() {
@@ -51,16 +51,16 @@ std::string toLower(std::string input) {
 std::string greeting() {
 	std::string user = fileManager.getUser();
 
-	std::string name;
+	std::string displayName;
 
 	if (!user.empty()) {
 		user[0] = static_cast<char>(std::toupper(user[0]));
-		name = std::move(user);
+		displayName = std::move(user);
 	} else {
-		name = "User";
+		displayName = "User";
 	}
 
-	return "Hello, " + name + "!";
+	return "Hello, " + displayName + "!";
 }
 
 } // namespace Utils

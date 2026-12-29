@@ -1,3 +1,3 @@
 #pragma once
 
-void checkDefaultFolder();
+void ensureDefaultFolderExists();

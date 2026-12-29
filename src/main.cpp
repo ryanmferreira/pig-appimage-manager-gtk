@@ -1,8 +1,8 @@
 #include "main.hpp"
 
 #include "arguments.hpp"
-#include "configManagement.hpp"
-#include "fileManagement.hpp"
+#include "config.hpp"
+#include "fileManager.hpp"
 #include "ui/mainWindow.hpp"
 #include "utils.hpp"
 
@@ -10,7 +10,7 @@
 
 Config config;
 
-void checkDefaultFolder() {
+void ensureDefaultFolderExists() {
 	if (!std::filesystem::exists(fileManager.getOutputDirectoryPath())) {
 		Console::println("> Default folder not detected. Creating a new one: ");
 
@@ -23,7 +23,7 @@ int main(int argc, char* argv[]) {
 
 	config.createConfigFile();
 
-	checkDefaultFolder();
+	ensureDefaultFolderExists();
 
 	if (argc <= 1) {
 		return MainWindow::launchMainWindow(argc, argv);

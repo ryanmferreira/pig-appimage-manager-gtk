@@ -16,7 +16,7 @@ struct FileResult {
 	std::string message;
 };
 
-class FileManagement {
+class FileManager {
   public:
 	std::filesystem::path getConfigFolderPath();
 	std::filesystem::path getHomePath();
@@ -25,7 +25,7 @@ class FileManagement {
 
 	std::string getUser();
 
-	std::filesystem::path defaultLocation = "Programs/AppImage";
+	std::filesystem::path defaultOutputSubfolder = "Programs/AppImage";
 
 	std::filesystem::path getOutputDirectoryPath();
 
@@ -34,9 +34,9 @@ class FileManagement {
 	FileResult copyFile(const std::filesystem::path& sourcePath);
 	FileResult giveExecPermissions(const std::filesystem::path& filePath);
 
-	FileResult createAppSandboxFolder(const std::filesystem::path& filePath, const std::string& folderName);
-	FileResult removeAppSandboxFolder(const std::filesystem::path& filePath, const std::string& folderName);
-	FileResult checkAppSandboxFolderExists(const std::filesystem::path& filePath, const std::string& folderName);
+	FileResult createAppSandboxFolder(const std::filesystem::path& filePath, const std::string& sandboxName);
+	FileResult removeAppSandboxFolder(const std::filesystem::path& filePath, const std::string& sandboxName);
+	FileResult checkAppSandboxFolderExists(const std::filesystem::path& filePath, const std::string& sandboxName);
 
 	FileResult launchAppImage(const std::filesystem::path& filePath);
 

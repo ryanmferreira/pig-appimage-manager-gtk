@@ -1,15 +1,17 @@
 #include "arguments.hpp"
 
 #include "discoverApps.hpp"
-#include "fileManagement.hpp"
+#include "fileManager.hpp"
 #include "utils.hpp"
 
+#include <array>
 #include <filesystem>
 #include <string>
+#include <string_view>
 
 using namespace Console;
 
-extern FileManagement fileManager;
+extern FileManager fileManager;
 
 void handleHelp() {
 	Console::print("\n> Available commands:\n"
@@ -30,11 +32,11 @@ void handleVersion() {
 }
 
 void validateArguments(int argc, char* argv[]) {
-	std::string validCommands[] = {"copy", "open", "home", "delete", "show", "help", "--help", "-h", "version", "--version", "-v"};
+	constexpr std::array<std::string_view, 11> validCommands = {"copy", "open", "home", "delete", "show", "help", "--help", "-h", "version", "--version", "-v"};
 
 	bool isValidCommand = false;
 
-	for (const std::string& cmd : validCommands) {
+	for (std::string_view cmd : validCommands) {
 		if (cmd == argv[1]) {
 			isValidCommand = true;
 			break;
