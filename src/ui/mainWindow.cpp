@@ -365,6 +365,20 @@ Gtk::Widget* MainWindow::createApplicationsPage() {
 	toolbarBox->append(*refreshButton);
 	toolbarBox->append(*addButton);
 
+	appListBox->set_activate_on_single_click(false);
+
+	appListBox->signal_row_activated().connect([this](Gtk::ListBoxRow* row) {
+		auto* filePath = static_cast<std::string*>(row->get_data("app-path"));
+
+		FileResult result = fileManager.launchAppImage(*filePath);
+
+		if (!result.ok) {
+			showMessage(result.message);
+		}
+
+		showResult(result);
+	});
+
 	auto* appListScroll = Gtk::make_managed<Gtk::ScrolledWindow>();
 	appListScroll->set_child(*appListBox);
 	appListScroll->set_policy(Gtk::PolicyType::NEVER, Gtk::PolicyType::AUTOMATIC);
@@ -404,7 +418,9 @@ void MainWindow::reloadAppList() {
 
 void MainWindow::createAppListItem(const AppImageMetadata& app) {
 	auto* appRow = Gtk::make_managed<Gtk::ListBoxRow>();
+
 	appRow->set_name(app.name);
+	appRow->set_data("app-path", new std::string(app.path.string()));
 
 	auto* rowBox = Gtk::make_managed<Gtk::Box>();
 	rowBox->set_orientation(Gtk::Orientation::HORIZONTAL);
@@ -492,12 +508,6 @@ void MainWindow::createAppListItem(const AppImageMetadata& app) {
 
 	auto* appNameRow = Gtk::make_managed<Gtk::Box>(Gtk::Orientation::HORIZONTAL, 12);
 	appNameRow->append(*appNameLabel);
-
-	auto* appPathLabel = Gtk::make_managed<Gtk::Label>(app.path.string());
-
-	appPathLabel->set_ellipsize(Pango::EllipsizeMode::START);
-	appPathLabel->set_xalign(0);
-	appPathLabel->add_css_class("dim-label");
 
 	// Create a "launch" button for the app
 	auto* launchButton = Gtk::make_managed<Gtk::Button>();
@@ -600,7 +610,6 @@ void MainWindow::createAppListItem(const AppImageMetadata& app) {
 
 	// Add widgets to the row: icon, name/path box, actions
 	appDetailsBox->append(*appNameRow);
-	appDetailsBox->append(*appPathLabel);
 	appDetailsBox->append(*portableBadgesBox);
 
 	appDetailsBox->set_tooltip_text(app.path.string());
